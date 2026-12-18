@@ -33,7 +33,7 @@ onMounted(() => {
 
   <form class="form-search" @submit.prevent="search">
     <div class="input-append">
-      <input v-model="query" class="span5 search-query" type="search" placeholder="Package name or publisher" aria-label="Search package name or publisher">
+      <input v-model="query" class="span9 search-query" type="search" placeholder="Package name or publisher" aria-label="Search package name or publisher">
       <button class="btn" type="submit">Search</button>
     </div>
   </form>
