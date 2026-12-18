@@ -38,10 +38,10 @@ Create a **GitHub App** (not a classic OAuth App) and configure:
 
 In Cloudflare Workers & Pages, open `afternoon-server` → Settings → Variables and Secrets:
 
-- Add the non-secret variable `GITHUB_CLIENT_ID` with the GitHub App Client ID.
+- Add the non-secret variable `GITHUB_CLIENT_ID` with the GitHub App Client ID. `keep_vars` is enabled in `wrangler.jsonc` so this dashboard-managed variable is retained by Wrangler deployments.
 - `APP_ORIGIN` is already declared in `wrangler.jsonc`.
 
-For the Client Secret, create an account-level secret in Cloudflare Secrets Store and bind it to this Worker with the variable name `GITHUB_CLIENT_SECRET`. The Worker supports the Secrets Store binding's asynchronous `.get()` method. Do not commit the Client Secret or put it in `vars`.
+For the Client Secret, create an account-level secret in Cloudflare Secrets Store. Add its binding to `wrangler.jsonc` under `secrets_store_secrets` using the Store ID and secret name; use `GITHUB_CLIENT_SECRET` as the binding name. This keeps the binding reproducible across deployments. The Worker supports the binding's asynchronous `.get()` method. Do not commit the Client Secret or put it in `vars`.
 
 For local-only OAuth testing, a `GITHUB_CLIENT_SECRET` string binding is also supported. Keep local values in an ignored `.dev.vars` file.
 
