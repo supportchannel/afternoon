@@ -11,54 +11,43 @@ function search() {
 </script>
 
 <template>
-  <section class="registry-intro">
-    <p class="eyebrow">JavaScript package registry</p>
-    <h1>Find the package.<br>Keep control of the files.</h1>
-    <p class="lead-copy">Afternoon indexes externally hosted JavaScript packages and resolves their entry files. Your package files stay on the host you choose.</p>
-    <form class="registry-search" @submit.prevent="search">
-      <label class="sr-only" for="home-search">Search packages</label>
-      <input id="home-search" v-model="query" class="search-input" type="search" placeholder="Search packages, publishers, or keywords">
-      <button class="btn btn-primary search-button" type="submit">Search packages</button>
-    </form>
-    <div class="search-footnote">Package IDs use the <code>publisher/package</code> format.</div>
-  </section>
+  <div class="page-header">
+    <h1>Afternoon <small>JavaScript package registry</small></h1>
+  </div>
 
-  <section class="home-columns">
-    <div class="home-column">
-      <div class="section-title-row">
-        <h2>Registry model</h2>
-        <span class="small-label">How it works</span>
-      </div>
-      <div class="model-list">
-        <article class="model-row">
-          <span class="model-index">01</span>
-          <div><h3>Discover</h3><p>Search a central index of package metadata, versions, and publisher information.</p></div>
-        </article>
-        <article class="model-row">
-          <span class="model-index">02</span>
-          <div><h3>Reference</h3><p>Package records point to JavaScript files hosted outside the Afternoon registry.</p></div>
-        </article>
-        <article class="model-row">
-          <span class="model-index">03</span>
-          <div><h3>Resolve</h3><p>The browser loader resolves a package ID to its registered entry file.</p></div>
-        </article>
-      </div>
-    </div>
+  <div class="row-fluid">
+    <section class="span8">
+      <h2>Find a package</h2>
+      <p>Afternoon indexes externally hosted JavaScript packages and resolves their entry files. Package files remain on the host selected by their publisher.</p>
+      <form class="form-search" @submit.prevent="search">
+        <div class="input-append">
+          <input v-model="query" class="span6 search-query" type="search" placeholder="Package or publisher" aria-label="Search packages">
+          <button class="btn" type="submit">Search</button>
+        </div>
+      </form>
+      <p class="help-block">Package IDs use the <code>publisher/package</code> format.</p>
 
-    <aside class="registry-panel">
-      <div class="panel-heading"><h2>Registry status</h2><span class="status-dot status-pending"></span></div>
-      <p class="panel-status">Under development</p>
-      <dl class="status-list">
-        <div><dt>Web application</dt><dd>In development</dd></div>
-        <div><dt>Registry API</dt><dd>Not connected</dd></div>
-        <div><dt>Package loader</dt><dd>Not published</dd></div>
+      <h3>Package model</h3>
+      <dl>
+        <dt>Discover</dt>
+        <dd>Search package metadata, versions, and publisher information.</dd>
+        <dt>Reference</dt>
+        <dd>Package records point to JavaScript files hosted outside Afternoon.</dd>
+        <dt>Resolve</dt>
+        <dd>The browser loader resolves a package ID to its registered entry file.</dd>
       </dl>
-      <RouterLink class="panel-link" to="/docs">Read the project documentation →</RouterLink>
-    </aside>
-  </section>
+    </section>
 
-  <section class="callout-line">
-    <div><h2>Packages are references, not uploads.</h2><p>Afternoon stores package metadata and external file locations. It is not intended to mirror package files.</p></div>
-    <RouterLink to="/docs">Understand the model <span aria-hidden="true">→</span></RouterLink>
-  </section>
+    <aside class="span4">
+      <h3>Registry status</h3>
+      <table class="table table-condensed">
+        <tbody>
+          <tr><th>Web application</th><td>In development</td></tr>
+          <tr><th>Registry API</th><td>Not connected</td></tr>
+          <tr><th>Package loader</th><td>Not published</td></tr>
+        </tbody>
+      </table>
+      <p><RouterLink to="/docs">Read the documentation</RouterLink></p>
+    </aside>
+  </div>
 </template>
