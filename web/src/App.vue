@@ -13,6 +13,7 @@ const activeSection = computed(() => {
   if (route.path.startsWith("/packages")) return "packages";
   if (route.path.startsWith("/publish")) return "publish";
   if (route.path.startsWith("/docs")) return "docs";
+  if (route.path.startsWith("/account")) return "account";
   return "home";
 });
 
