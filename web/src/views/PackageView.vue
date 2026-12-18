@@ -45,12 +45,12 @@ watch(() => [route.params.owner, route.params.name], load);
     </p>
   </div>
 
-  <div v-if="state === 'unconfigured'" class="alert alert-info">
+  <div v-if="state === 'unconfigured'" id="package-versions" class="alert alert-info">
     <strong>Registry API is not connected.</strong>
     <p>Package details will appear here when the Afternoon API is configured.</p>
   </div>
-  <div v-else-if="state === 'loading'" class="alert">Loading package…</div>
-  <div v-else-if="state === 'error'" class="alert alert-error">
+  <div v-else-if="state === 'loading'" id="package-versions" class="alert">Loading package…</div>
+  <div v-else-if="state === 'error'" id="package-versions" class="alert alert-error">
     <strong>Package unavailable.</strong>
     <p>{{ error }}</p>
   </div>
