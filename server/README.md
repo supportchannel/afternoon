@@ -23,7 +23,7 @@ Publishing and GitHub App authorization are deliberately not enabled yet. Do not
 npm run db:create
 ```
 
-Copy the `database_id` returned by Wrangler into `wrangler.jsonc`, replacing the all-zero placeholder. Then apply the schema:
+The D1 database is already configured in `wrangler.jsonc` with the `pm` binding. Apply the schema:
 
 ```sh
 npm run db:migrate:local
@@ -36,4 +36,4 @@ For deployment:
 npm run deploy
 ```
 
-The Worker uses the D1 binding named `DB`. No KV binding is configured.
+The Worker uses the D1 binding named `pm` (available in code as `env.pm`). No KV binding is configured.
