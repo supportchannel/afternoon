@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
-import { useRoute } from "vue-router";
+import { RouterLink, useRoute } from "vue-router";
 import { getPackages, hasRegistryEndpoint, RegistryUnavailableError } from "../services/registry";
 
 const route = useRoute();
@@ -53,7 +53,7 @@ onMounted(() => {
   <div v-if="state === 'unconfigured'" class="alert alert-info">
     <strong>Registry API is not connected.</strong>
     <p>The package explorer has no registry endpoint configured yet. No sample packages are presented as real registry data.</p>
-    <a href="/docs/deployment">Read the API setup notes</a>
+    <RouterLink to="/docs/deployment">Read the API setup notes</RouterLink>
   </div>
   <div v-else-if="state === 'loading'" class="alert">Loading packages…</div>
   <div v-else-if="state === 'error'" class="alert alert-error">
@@ -63,7 +63,7 @@ onMounted(() => {
   </div>
   <div v-else-if="visiblePackages.length === 0" class="alert alert-info">No packages found for this view.</div>
 
-  <table v-else class="table table-striped table-hover">
+  <table v-else class="table table-striped table-hover table-bordered">
     <thead>
       <tr>
         <th>Package</th>
