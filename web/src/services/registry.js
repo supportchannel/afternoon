@@ -11,7 +11,8 @@ async function request(path) {
   if (!apiBase) throw new RegistryUnavailableError();
 
   const response = await fetch(`${apiBase}${path}`, {
-    headers: { Accept: "application/json" }
+    headers: { Accept: "application/json" },
+    cache: "no-store"
   });
 
   if (!response.ok) {
@@ -19,6 +20,10 @@ async function request(path) {
     throw new Error(detail.error || `Registry request failed (${response.status}).`);
   }
   return response.json();
+}
+
+export async function getHealth() {
+  return request("/health");
 }
 
 export async function getPackages({ query = "", limit = 30 } = {}) {
