@@ -3,11 +3,70 @@ import { RouterLink, RouterView, useRoute } from "vue-router";
 import { computed } from "vue";
 
 const route = useRoute();
+
 const activeSection = computed(() => {
   if (route.path.startsWith("/packages")) return "packages";
   if (route.path.startsWith("/publish")) return "publish";
   if (route.path.startsWith("/docs")) return "docs";
   return "home";
+});
+
+const activePackageFilter = computed(() => {
+  const filter = route.query.filter;
+  return ["verified", "reviewed", "untagged"].includes(filter) ? filter : "all";
+});
+
+const activeDocsSection = computed(() => route.params.section || "overview");
+
+function packageFilterLink(filter) {
+  const query = { ...route.query };
+  delete query.filter;
+  if (filter !== "all") query.filter = filter;
+  return { path: "/packages", query };
+}
+
+const secondaryItems = computed(() => {
+  if (route.path === "/") {
+    return [
+      { label: "Overview", to: { path: "/", hash: "#overview" }, active: !route.hash || route.hash === "#overview" },
+      { label: "Package model", to: { path: "/", hash: "#package-model" }, active: route.hash === "#package-model" },
+      { label: "Trust model", to: { path: "/", hash: "#trust-model" }, active: route.hash === "#trust-model" }
+    ];
+  }
+
+  if (route.path === "/packages") {
+    return [
+      { label: "All packages", to: packageFilterLink("all"), active: activePackageFilter.value === "all" },
+      { label: "Verified", to: packageFilterLink("verified"), active: activePackageFilter.value === "verified" },
+      { label: "Reviewed", to: packageFilterLink("reviewed"), active: activePackageFilter.value === "reviewed" },
+      { label: "Untagged", to: packageFilterLink("untagged"), active: activePackageFilter.value === "untagged" }
+    ];
+  }
+
+  if (route.path.startsWith("/packages/")) {
+    return [
+      { label: "Overview", to: { path: route.path, hash: "#package-overview" }, active: !route.hash || route.hash === "#package-overview" },
+      { label: "Versions", to: { path: route.path, hash: "#package-versions" }, active: route.hash === "#package-versions" }
+    ];
+  }
+
+  if (route.path === "/publish") {
+    return [
+      { label: "GitHub access", to: { path: "/publish", hash: "#github-access" }, active: !route.hash || route.hash === "#github-access" },
+      { label: "Package metadata", to: { path: "/publish", hash: "#package-metadata" }, active: route.hash === "#package-metadata" }
+    ];
+  }
+
+  if (route.path.startsWith("/docs")) {
+    return [
+      { label: "Overview", to: "/docs", active: activeDocsSection.value === "overview" },
+      { label: "Browser usage", to: "/docs/browser", active: activeDocsSection.value === "browser" },
+      { label: "Package model", to: "/docs/packages", active: activeDocsSection.value === "packages" },
+      { label: "Deployment", to: "/docs/deployment", active: activeDocsSection.value === "deployment" }
+    ];
+  }
+
+  return [];
 });
 </script>
 
@@ -28,6 +87,14 @@ const activeSection = computed(() => {
   </div>
 
   <div class="container afternoon-app">
+    <nav v-if="secondaryItems.length" class="secondary-nav" aria-label="Section navigation">
+      <ul class="nav nav-tabs">
+        <li v-for="item in secondaryItems" :key="item.label" :class="{ active: item.active }">
+          <RouterLink :to="item.to" :aria-current="item.active ? 'page' : null">{{ item.label }}</RouterLink>
+        </li>
+      </ul>
+    </nav>
+
     <main class="row-fluid">
       <div class="span12">
         <RouterView />
