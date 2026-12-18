@@ -6,9 +6,9 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "db:create": "wrangler d1 create afternoon-db",
-    "db:migrate:local": "wrangler d1 migrations apply afternoon-db --local",
-    "db:migrate:remote": "wrangler d1 migrations apply afternoon-db --remote"
+    "db:create": "wrangler d1 create afternoon",
+    "db:migrate:local": "wrangler d1 migrations apply afternoon --local",
+    "db:migrate:remote": "wrangler d1 migrations apply afternoon --remote"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
