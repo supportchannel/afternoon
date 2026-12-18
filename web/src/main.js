@@ -6,6 +6,7 @@ import PackagesView from "./views/PackagesView.vue";
 import PackageView from "./views/PackageView.vue";
 import PublishView from "./views/PublishView.vue";
 import DocsView from "./views/DocsView.vue";
+import AccountView from "./views/AccountView.vue";
 import "./style.css";
 
 const router = createRouter({
@@ -20,7 +21,8 @@ const router = createRouter({
     { path: "/packages", component: PackagesView },
     { path: "/packages/:owner/:name", component: PackageView },
     { path: "/publish", component: PublishView },
-    { path: "/docs/:section?", component: DocsView }
+    { path: "/docs/:section?", component: DocsView },
+    { path: "/account", component: AccountView }
   ]
 });
 

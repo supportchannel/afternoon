@@ -11,11 +11,11 @@
 
   <div class="row-fluid">
     <section class="span6" id="github-access">
-      <h2>GitHub authorization</h2>
-      <p>Afternoon checks whether the publisher has write permission to the repository containing the package.</p>
+      <h2>Repository authorization</h2>
+      <p>Afternoon will verify whether the publisher can write to the repository containing the package. This is separate from signing in to an Afternoon account.</p>
       <div class="well">
-        <p><span class="label label-warning">Not configured</span> GitHub App</p>
-        <button class="btn" type="button" disabled>GitHub App not configured</button>
+        <p><span class="label label-warning">Not enabled</span> Repository access</p>
+        <button class="btn" type="button" disabled>Repository authorization not enabled</button>
       </div>
     </section>
 

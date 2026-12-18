@@ -197,3 +197,11 @@ a:focus {
     border-bottom: 1px solid #ddd;
   }
 }
+
+.account-avatar {
+  display: block;
+  width: 48px;
+  height: 48px;
+  border: 1px solid #ddd;
+  border-radius: 3px;
+}

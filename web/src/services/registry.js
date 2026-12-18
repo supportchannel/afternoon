@@ -1,4 +1,4 @@
-const apiBase = (import.meta.env.VITE_API_BASE_URL || "https://afternoon-server.supportchannel.workers.dev").replace(/\/+$/, "");
+const apiBase = "/api";
 
 export class RegistryUnavailableError extends Error {
   constructor(message = "The Afternoon Registry API is not configured.") {
@@ -12,6 +12,7 @@ async function request(path) {
 
   const response = await fetch(`${apiBase}${path}`, {
     headers: { Accept: "application/json" },
+    credentials: "same-origin",
     cache: "no-store"
   });
 
