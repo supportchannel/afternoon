@@ -21,7 +21,7 @@ function search() {
       <p>Afternoon indexes externally hosted JavaScript packages and resolves their entry files. Package files remain on the host selected by their publisher.</p>
       <form class="form-search" @submit.prevent="search">
         <div class="input-append">
-          <input v-model="query" class="span6 search-query" type="search" placeholder="Package or publisher" aria-label="Search packages">
+          <input v-model="query" class="span7 search-query" type="search" placeholder="Package or publisher" aria-label="Search packages">
           <button class="btn" type="submit">Search</button>
         </div>
       </form>
