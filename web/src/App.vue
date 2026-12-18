@@ -12,9 +12,9 @@ const activeSection = computed(() => {
 </script>
 
 <template>
-  <div class="container afternoon-app">
-    <div class="navbar">
-      <div class="navbar-inner">
+  <div class="navbar navbar-inverse navbar-fixed-top" role="navigation" aria-label="Main navigation">
+    <div class="navbar-inner">
+      <div class="container">
         <RouterLink class="brand" to="/">Afternoon</RouterLink>
         <ul class="nav">
           <li :class="{ active: activeSection === 'home' }"><RouterLink to="/">Home</RouterLink></li>
@@ -25,7 +25,9 @@ const activeSection = computed(() => {
         </ul>
       </div>
     </div>
+  </div>
 
+  <div class="container afternoon-app">
     <main class="row-fluid">
       <div class="span12">
         <RouterView />
