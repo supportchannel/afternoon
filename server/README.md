@@ -11,26 +11,34 @@ npm run dev
 
 The Worker exposes:
 
-- `GET /health` — Worker and D1 binding status.
-- `GET /v1/packages?q=...` — public package search.
-- `GET /v1/packages/:owner/:name` — package metadata and versions.
+- `GET /health` — checks the D1 binding and required registry schema.
+- `GET /v1/packages?q=...` — public package search, with tagged packages before untagged packages.
+- `GET /v1/packages/:owner/:name` — package metadata, explicit tags, and versions.
 
-Publishing and GitHub App authorization are deliberately not enabled yet. Do not treat the current read API as a complete registry.
+Publishing and GitHub App authorization are not enabled yet. Do not treat the current read API as a complete registry.
 
-## Create and initialize D1
+## D1 setup and migrations
 
-```sh
-npm run db:create
-```
+The D1 database is configured in `wrangler.jsonc` with the `pm` binding.
 
-The D1 database is already configured in `wrangler.jsonc` with the `pm` binding. Apply the schema:
+Apply pending migrations:
 
 ```sh
 npm run db:migrate:local
 npm run db:migrate:remote
 ```
 
-For deployment:
+The `0002_package_tags.sql` migration adds the explicit `tags` field. Package visibility is separate from tags: a publicly visible package may have no tags. The API returns the explicit tags and a status light:
+
+- `green` — one or more tags are present.
+- `orange` — no tags are assigned.
+- `red` — reserved for an error state.
+
+`Reviewed` and `Verified` tags are derived from their corresponding review and GitHub verification records. `Public` is an explicit tag and is not inferred from `visibility = 'public'`.
+
+## Deployment
+
+After applying the remote migration, deploy the Worker:
 
 ```sh
 npm run deploy
