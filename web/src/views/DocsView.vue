@@ -15,7 +15,7 @@ const active = computed(() => route.params.section || "overview");
     <template v-if="active === 'browser'">
       <h2>Planned browser usage</h2>
       <p>The intended API is a small browser loader. The loader is not published yet, so this is an interface proposal rather than runnable code.</p>
-      <pre><code>&lt;script src="https://afternoonjs.pages.dev/afternoon.js"&gt;&lt;/script&gt;
+      <pre><code>&lt;script src="https://afternoon-e9j.pages.dev/afternoon.js"&gt;&lt;/script&gt;
 &lt;script&gt;
   afternoon.load("publisher/package");
 &lt;/script&gt;</code></pre>
