@@ -17,7 +17,10 @@ async function request(path) {
 
   if (!response.ok) {
     const detail = await response.json().catch(() => ({}));
-    throw new Error(detail.error || `Registry request failed (${response.status}).`);
+    const error = new Error(detail.error || `Registry request failed (${response.status}).`);
+    error.status = response.status;
+    error.details = detail;
+    throw error;
   }
   return response.json();
 }
