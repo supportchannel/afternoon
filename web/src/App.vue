@@ -76,7 +76,6 @@ const secondaryItems = computed(() => {
     <div class="navbar-inner">
       <div class="container">
         <RouterLink class="brand afternoon-brand" to="/" aria-label="Afternoon home">
-          <img class="afternoon-brand-symbol" src="https://raw.githubusercontent.com/supportchannel/afternoon/main/resource/logo.png" alt="">
           <img class="afternoon-brand-wordmark" src="https://raw.githubusercontent.com/supportchannel/afternoon/main/resource/wordmark.png" alt="Afternoon">
         </RouterLink>
         <ul class="nav">
