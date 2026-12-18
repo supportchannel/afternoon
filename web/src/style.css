@@ -1,15 +1,57 @@
-/* Bootstrap 2.3.2 provides the main interface components and grid. */
+:root {
+  --afternoon-wordmark: #303030;
+  --afternoon-primary: #A85D2E;
+  --afternoon-secondary: #F5EAE3;
+}
+
 body {
   padding-top: 60px;
   padding-bottom: 30px;
+  color: var(--afternoon-wordmark);
 }
 
 .afternoon-app {
   max-width: 940px;
 }
 
-.navbar .brand {
-  font-weight: bold;
+.navbar .afternoon-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 5px 20px;
+  color: var(--afternoon-wordmark);
+}
+
+.navbar .afternoon-brand:hover {
+  color: var(--afternoon-wordmark);
+  text-decoration: none;
+}
+
+.afternoon-brand-symbol {
+  display: block;
+  width: 30px;
+  height: 30px;
+}
+
+.afternoon-brand-wordmark {
+  display: block;
+  width: 105px;
+  height: auto;
+}
+
+.navbar .nav > li > a:hover,
+.navbar .nav > li > a:focus {
+  color: var(--afternoon-primary);
+}
+
+.navbar .nav > .active > a,
+.navbar .nav > .active > a:hover,
+.navbar .nav > .active > a:focus {
+  color: var(--afternoon-wordmark);
+  background-color: var(--afternoon-secondary);
+  background-image: none;
+  box-shadow: none;
 }
 
 .secondary-nav {
@@ -18,6 +60,45 @@ body {
 
 .secondary-nav .nav-tabs {
   margin-bottom: 0;
+}
+
+.secondary-nav .nav-tabs > .active > a,
+.secondary-nav .nav-tabs > .active > a:hover,
+.secondary-nav .nav-tabs > .active > a:focus {
+  color: var(--afternoon-primary);
+  border-top-color: var(--afternoon-primary);
+  background-color: #fff;
+}
+
+a {
+  color: var(--afternoon-primary);
+}
+
+a:hover,
+a:focus {
+  color: #874824;
+}
+
+.btn-primary,
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active {
+  color: #fff;
+  border-color: #914D27;
+  background-color: var(--afternoon-primary);
+  background-image: linear-gradient(to bottom, #B36B40, var(--afternoon-primary));
+  text-shadow: none;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: #914D27;
+  background-image: linear-gradient(to bottom, #A85D2E, #914D27);
+}
+
+.label-afternoon {
+  color: #fff;
+  background-color: var(--afternoon-primary);
 }
 
 .page-header {
@@ -51,14 +132,52 @@ body {
   margin-bottom: 4px;
 }
 
+.package-tags .label {
+  margin-right: 3px;
+}
+
+.status-light {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1px solid rgba(0, 0, 0, .12);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.status-light-green {
+  background-color: #468847;
+}
+
+.status-light-orange {
+  background-color: #C09853;
+}
+
+.status-light-red {
+  background-color: #B94A48;
+}
+
+.status-light-cell {
+  width: 34px;
+  text-align: center;
+}
+
 .package-untagged {
-  color: #d99032;
+  color: #C09853;
   font-size: 12px;
+}
+
+.api-status-light {
+  margin-right: 6px;
 }
 
 @media (max-width: 767px) {
   body {
     padding-top: 0;
+  }
+
+  .navbar .afternoon-brand {
+    padding-left: 10px;
   }
 
   .secondary-nav {
@@ -77,9 +196,7 @@ body {
     margin-right: 0;
     border: 1px solid #ddd;
     border-bottom: 0;
-    -webkit-border-radius: 0;
-       -moz-border-radius: 0;
-            border-radius: 0;
+    border-radius: 0;
   }
 
   .secondary-nav .nav-tabs > li:last-child > a {
