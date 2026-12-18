@@ -1,4 +1,4 @@
-const apiBase = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+const apiBase = (import.meta.env.VITE_API_BASE_URL || "https://afternoon-server.supportchannel.workers.dev").replace(/\/+$/, "");
 
 export class RegistryUnavailableError extends Error {
   constructor(message = "The Afternoon Registry API is not configured.") {
