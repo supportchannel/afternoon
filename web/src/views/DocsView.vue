@@ -24,15 +24,23 @@ const active = computed(() => route.params.section || "overview");
     <template v-else-if="active === 'packages'">
       <h2>Package model</h2>
       <p>Package identifiers use <code>publisher/package</code>. Afternoon stores package metadata and references to external JavaScript files; it does not host package source files itself.</p>
-      <h3>Trust and visibility</h3>
+      <h3>Visibility and tags</h3>
       <table class="table table-striped table-bordered">
         <tbody>
-          <tr><th>Public</th><td>Controls package visibility in the registry.</td></tr>
-          <tr><th>Reviewed</th><td>Records an operator review.</td></tr>
+          <tr><th>Visibility</th><td>Controls whether the package is public in the registry. Visibility does not automatically create a tag.</td></tr>
+          <tr><th>Public</th><td>An explicit tag. A public package can remain untagged until a tag is assigned.</td></tr>
+          <tr><th>Reviewed</th><td>Indicates that an operator review record exists.</td></tr>
           <tr><th>Verified</th><td>Indicates that the publisher currently has write permission to the linked GitHub repository.</td></tr>
         </tbody>
       </table>
-      <p>These are separate properties and can coexist.</p>
+      <h3>Status lights</h3>
+      <table class="table table-condensed">
+        <tbody>
+          <tr><th>Green</th><td>At least one tag is present.</td></tr>
+          <tr><th>Orange</th><td>No tags have been assigned. The package is not necessarily erroneous.</td></tr>
+          <tr><th>Red</th><td>An error state.</td></tr>
+        </tbody>
+      </table>
     </template>
 
     <template v-else-if="active === 'deployment'">
@@ -42,6 +50,7 @@ const active = computed(() => route.params.section || "overview");
 ├── web/      # Cloudflare Pages root
 └── server/   # Cloudflare Worker root</code></pre>
       <p>For Pages, set the root directory to <code>web</code>, build command to <code>npm run build</code>, and output directory to <code>dist</code>. Deploy the Worker from <code>server</code> with Wrangler.</p>
+      <p>Apply pending D1 migrations with <code>npm run db:migrate:remote</code> from the <code>server/</code> directory before deploying a Worker version that expects the new schema.</p>
     </template>
 
     <template v-else>
