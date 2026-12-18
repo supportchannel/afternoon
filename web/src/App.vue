@@ -13,7 +13,7 @@ const activeSection = computed(() => {
 
 const activePackageFilter = computed(() => {
   const filter = route.query.filter;
-  return ["verified", "reviewed", "untagged"].includes(filter) ? filter : "all";
+  return ["public", "verified", "reviewed", "untagged"].includes(filter) ? filter : "all";
 });
 
 const activeDocsSection = computed(() => route.params.section || "overview");
@@ -37,6 +37,7 @@ const secondaryItems = computed(() => {
   if (route.path === "/packages") {
     return [
       { label: "All packages", to: packageFilterLink("all"), active: activePackageFilter.value === "all" },
+      { label: "Public", to: packageFilterLink("public"), active: activePackageFilter.value === "public" },
       { label: "Verified", to: packageFilterLink("verified"), active: activePackageFilter.value === "verified" },
       { label: "Reviewed", to: packageFilterLink("reviewed"), active: activePackageFilter.value === "reviewed" },
       { label: "Untagged", to: packageFilterLink("untagged"), active: activePackageFilter.value === "untagged" }
@@ -71,10 +72,13 @@ const secondaryItems = computed(() => {
 </script>
 
 <template>
-  <div class="navbar navbar-inverse navbar-fixed-top" role="navigation" aria-label="Main navigation">
+  <div class="navbar navbar-fixed-top" role="navigation" aria-label="Main navigation">
     <div class="navbar-inner">
       <div class="container">
-        <RouterLink class="brand" to="/">Afternoon</RouterLink>
+        <RouterLink class="brand afternoon-brand" to="/" aria-label="Afternoon home">
+          <img class="afternoon-brand-symbol" src="https://raw.githubusercontent.com/supportchannel/afternoon/main/resource/logo.png" alt="">
+          <img class="afternoon-brand-wordmark" src="https://raw.githubusercontent.com/supportchannel/afternoon/main/resource/wordmark.png" alt="Afternoon">
+        </RouterLink>
         <ul class="nav">
           <li :class="{ active: activeSection === 'home' }"><RouterLink to="/">Home</RouterLink></li>
           <li :class="{ active: activeSection === 'packages' }"><RouterLink to="/packages">Packages</RouterLink></li>
