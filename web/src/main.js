@@ -10,7 +10,9 @@ import "./style.css";
 
 const router = createRouter({
   history: createWebHistory(),
-  scrollBehavior() {
+  scrollBehavior(to, from, savedPosition) {
+    if (to.hash) return { el: to.hash };
+    if (savedPosition) return savedPosition;
     return { top: 0 };
   },
   routes: [
