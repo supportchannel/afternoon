@@ -58,7 +58,7 @@ function search() {
       <table class="table table-condensed">
         <tbody>
           <tr><th>Web application</th><td><span class="label label-info">In development</span></td></tr>
-          <tr><th>Registry API</th><td><span class="label label-warning">Not connected</span></td></tr>
+          <tr><th>Registry API</th><td><span class="label label-success">Endpoint configured</span></td></tr>
           <tr><th>Package loader</th><td><span class="label">Not published</span></td></tr>
         </tbody>
       </table>
