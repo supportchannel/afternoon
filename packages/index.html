@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Browse JavaScript packages registered with Afternoon.">
+  <meta name="theme-color" content="#f7f7f4">
+  <title>Packages — Afternoon</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/2.3.2/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/2.3.2/css/bootstrap-responsive.min.css">
+  <link rel="stylesheet" href="/assets/css/site.css">
+</head>
+<body>
+  <div class="site-wrap">
+    <header class="site-header">
+      <a class="wordmark" href="/" aria-label="Afternoon home">afternoon<span class="wordmark-mark">.</span></a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="/">Overview</a>
+        <a class="active" href="/packages/">Packages</a>
+        <a href="/docs/">Documentation</a>
+        <a href="https://github.com/supportchannel/afternoon" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </nav>
+    </header>
+
+    <main class="subpage">
+      <p class="eyebrow">Registry</p>
+      <h1>Packages</h1>
+      <p class="subpage-lead">Find packages by publisher and package name. The catalog will become searchable when the registry API is connected.</p>
+
+      <section class="empty-state" aria-labelledby="catalog-state">
+        <span class="empty-state-mark" aria-hidden="true">···</span>
+        <h2 id="catalog-state">The package catalog is not connected yet.</h2>
+        <p>There are no live registry results to display. This page intentionally contains no sample packages or placeholder download links.</p>
+        <a class="btn btn-primary" href="/docs/">Read how Afternoon is designed</a>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Afternoon · Open source package infrastructure</span>
+      <span><a href="https://github.com/supportchannel/afternoon" target="_blank" rel="noopener noreferrer">Source</a> · Apache-2.0</span>
+    </footer>
+  </div>
+</body>
+</html>
