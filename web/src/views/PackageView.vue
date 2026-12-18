@@ -8,6 +8,18 @@ const result = ref(null);
 const state = ref(hasRegistryEndpoint() ? "loading" : "unconfigured");
 const error = ref("");
 
+function packageLight(pkg) {
+  if (pkg?.status_light === "red") return "red";
+  return Array.isArray(pkg?.tags) && pkg.tags.length ? "green" : "orange";
+}
+
+function tagClass(tag) {
+  if (tag === "Public") return "label-success";
+  if (tag === "Verified") return "label-info";
+  if (tag === "Reviewed") return "";
+  return "label-afternoon";
+}
+
 async function load() {
   result.value = null;
   error.value = "";
@@ -36,12 +48,13 @@ watch(() => [route.params.owner, route.params.name], load);
   </ul>
 
   <div class="page-header" id="package-overview">
-    <h1>{{ route.params.owner }}/{{ route.params.name }}</h1>
+    <h1>
+      <span class="status-light" :class="'status-light-' + packageLight(result?.package)" aria-hidden="true"></span>
+      {{ route.params.owner }}/{{ route.params.name }}
+    </h1>
     <p v-if="result?.package.description">{{ result.package.description }}</p>
-    <p v-if="result">
-      <span v-if="result.package.visibility === 'public'" class="label label-success">Public</span>
-      <span v-if="result.package.reviewed_at" class="label">Reviewed</span>
-      <span v-if="result.package.verified_at" class="label label-info">Verified</span>
+    <p v-if="result" class="package-tags">
+      <span v-for="tag in result.package.tags || []" :key="tag" class="label" :class="tagClass(tag)">{{ tag }}</span>
     </p>
   </div>
 
