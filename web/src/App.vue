@@ -12,28 +12,30 @@ const activeSection = computed(() => {
 </script>
 
 <template>
-  <div class="app-frame">
-    <header class="topbar">
-      <div class="topbar-inner">
-        <RouterLink class="brand" to="/" aria-label="Afternoon home">
-          afternoon<span class="brand-period">.</span>
-        </RouterLink>
-        <nav class="main-nav" aria-label="Main navigation">
-          <RouterLink :class="{ active: activeSection === 'packages' }" to="/packages">Packages</RouterLink>
-          <RouterLink :class="{ active: activeSection === 'publish' }" to="/publish">Publish</RouterLink>
-          <RouterLink :class="{ active: activeSection === 'docs' }" to="/docs">Docs</RouterLink>
-          <a href="https://github.com/supportchannel/afternoon" target="_blank" rel="noreferrer">GitHub ↗</a>
-        </nav>
+  <div class="container afternoon-app">
+    <div class="navbar">
+      <div class="navbar-inner">
+        <RouterLink class="brand" to="/">Afternoon</RouterLink>
+        <ul class="nav">
+          <li :class="{ active: activeSection === 'home' }"><RouterLink to="/">Home</RouterLink></li>
+          <li :class="{ active: activeSection === 'packages' }"><RouterLink to="/packages">Packages</RouterLink></li>
+          <li :class="{ active: activeSection === 'publish' }"><RouterLink to="/publish">Publish</RouterLink></li>
+          <li :class="{ active: activeSection === 'docs' }"><RouterLink to="/docs">Documentation</RouterLink></li>
+          <li><a href="https://github.com/supportchannel/afternoon" target="_blank" rel="noreferrer">GitHub</a></li>
+        </ul>
       </div>
-    </header>
+    </div>
 
-    <main class="main-content">
-      <RouterView />
+    <main class="row-fluid">
+      <div class="span12">
+        <RouterView />
+      </div>
     </main>
 
+    <hr>
     <footer class="footer">
-      <span>Afternoon · A JavaScript-only package manager, but not dependent on Node.js.</span>
-      <span><a href="https://github.com/supportchannel/afternoon" target="_blank" rel="noreferrer">Source</a> · Apache-2.0</span>
+      <p>Afternoon · A JavaScript-only package manager, but not dependent on Node.js.</p>
+      <p><a href="https://github.com/supportchannel/afternoon" target="_blank" rel="noreferrer">Source code</a> · Apache License 2.0</p>
     </footer>
   </div>
 </template>
