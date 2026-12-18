@@ -1,25 +1,28 @@
 <script setup>
 import { computed } from "vue";
-import { useRoute } from "vue-router";
+import { RouterLink, useRoute } from "vue-router";
 
 const route = useRoute();
 const active = computed(() => route.params.section || "overview");
 </script>
 
 <template>
-  <section class="page-heading">
-    <p class="eyebrow">Documentation</p>
+  <div class="page-header">
     <h1>Documentation</h1>
-    <p>Design notes and integration reference for Afternoon.</p>
-  </section>
-  <div class="docs-layout">
-    <nav class="docs-sidebar" aria-label="Documentation sections">
-      <RouterLink to="/docs">Overview</RouterLink>
-      <RouterLink to="/docs/browser">Browser usage</RouterLink>
-      <RouterLink to="/docs/packages">Package model</RouterLink>
-      <RouterLink to="/docs/deployment">Deployment</RouterLink>
-    </nav>
-    <article class="docs-article">
+  </div>
+
+  <div class="row-fluid">
+    <aside class="span3">
+      <ul class="nav nav-list">
+        <li class="nav-header">Afternoon</li>
+        <li :class="{ active: active === 'overview' }"><RouterLink to="/docs">Overview</RouterLink></li>
+        <li :class="{ active: active === 'browser' }"><RouterLink to="/docs/browser">Browser usage</RouterLink></li>
+        <li :class="{ active: active === 'packages' }"><RouterLink to="/docs/packages">Package model</RouterLink></li>
+        <li :class="{ active: active === 'deployment' }"><RouterLink to="/docs/deployment">Deployment</RouterLink></li>
+      </ul>
+    </aside>
+
+    <article class="span9">
       <template v-if="active === 'browser'">
         <h2>Planned browser usage</h2>
         <p>The intended API is a small browser loader. The loader is not published yet, so this is an interface proposal rather than runnable code.</p>
