@@ -4,6 +4,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "Content-Type, Accept"
 };
 
+const knownTags = ["Public", "Reviewed", "Verified"];
+
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data, null, 2), {
     status,
@@ -20,6 +22,37 @@ function notFound() {
   return json({ error: "Not found." }, 404);
 }
 
+function packageRecord(row) {
+  let storedTags = [];
+  try {
+    const parsed = JSON.parse(row.tags || "[]");
+    if (Array.isArray(parsed)) storedTags = parsed;
+  } catch {
+    storedTags = [];
+  }
+
+  const tags = new Set(storedTags.filter((tag) => knownTags.includes(tag)));
+  if (row.reviewed_at) tags.add("Reviewed");
+  if (row.verified_at) tags.add("Verified");
+
+  const orderedTags = knownTags.filter((tag) => tags.has(tag));
+  return {
+    ...row,
+    tags: orderedTags,
+    status_light: orderedTags.length ? "green" : "orange"
+  };
+}
+
+async function checkDatabase(db) {
+  if (!db) return "not-bound";
+  try {
+    await db.prepare("SELECT tags FROM packages LIMIT 0").all();
+    return "ready";
+  } catch {
+    return "schema-missing";
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -33,11 +66,12 @@ export default {
     }
 
     if (url.pathname === "/health") {
+      const database = await checkDatabase(env.pm);
       return json({
         service: "afternoon-server",
-        status: "ok",
-        database: env.pm ? "bound" : "not-bound"
-      });
+        status: database === "ready" ? "ok" : "degraded",
+        database
+      }, database === "ready" ? 200 : 503);
     }
 
     if (!url.pathname.startsWith("/v1/")) return notFound();
@@ -55,39 +89,51 @@ export default {
       const statement = query
         ? env.pm.prepare(`
             SELECT p.id, p.owner, p.name, p.description, p.visibility,
-                   p.reviewed_at, p.verified_at, p.repository_url,
+                   p.tags, p.reviewed_at, p.verified_at, p.repository_url,
                    (SELECT v.version FROM versions v
                     WHERE v.package_id = p.id
                     ORDER BY v.published_at DESC LIMIT 1) AS latest_version
             FROM packages p
             WHERE p.visibility = 'public'
               AND (p.name LIKE ? ESCAPE '\\' OR p.owner LIKE ? ESCAPE '\\' OR p.description LIKE ? ESCAPE '\\')
-            ORDER BY p.name ASC
+            ORDER BY CASE
+              WHEN p.tags = '[]' AND p.reviewed_at IS NULL AND p.verified_at IS NULL THEN 1
+              ELSE 0
+            END, p.name ASC
             LIMIT ?
           `).bind(search, search, search, limit)
         : env.pm.prepare(`
             SELECT p.id, p.owner, p.name, p.description, p.visibility,
-                   p.reviewed_at, p.verified_at, p.repository_url,
+                   p.tags, p.reviewed_at, p.verified_at, p.repository_url,
                    (SELECT v.version FROM versions v
                     WHERE v.package_id = p.id
                     ORDER BY v.published_at DESC LIMIT 1) AS latest_version
             FROM packages p
             WHERE p.visibility = 'public'
-            ORDER BY p.name ASC
+            ORDER BY CASE
+              WHEN p.tags = '[]' AND p.reviewed_at IS NULL AND p.verified_at IS NULL THEN 1
+              ELSE 0
+            END, p.name ASC
             LIMIT ?
           `).bind(limit);
 
       const result = await statement.all();
-      return json({ packages: result.results || [] });
+      return json({ packages: (result.results || []).map(packageRecord) });
     }
 
     const match = url.pathname.match(/^\/v1\/packages\/([^/]+)\/([^/]+)$/);
     if (match) {
-      const owner = decodeURIComponent(match[1]);
-      const name = decodeURIComponent(match[2]);
+      let owner;
+      let name;
+      try {
+        owner = decodeURIComponent(match[1]);
+        name = decodeURIComponent(match[2]);
+      } catch {
+        return json({ error: "Invalid package identifier." }, 400);
+      }
 
       const pkg = await env.pm.prepare(`
-        SELECT id, owner, name, description, visibility, repository_url,
+        SELECT id, owner, name, description, visibility, tags, repository_url,
                reviewed_at, verified_at, created_at, updated_at
         FROM packages
         WHERE owner = ? AND name = ? AND visibility = 'public'
@@ -103,10 +149,11 @@ export default {
         ORDER BY published_at DESC
       `).bind(pkg.id).all();
 
+      const versionRows = versions.results || [];
       return json({
-        package: pkg,
-        versions: versions.results || [],
-        latest_version: (versions.results || [])[0] || null
+        package: packageRecord(pkg),
+        versions: versionRows,
+        latest_version: versionRows[0] || null
       });
     }
 
