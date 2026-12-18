@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from "vue";
-import { useRouter } from "vue-router";
+import { RouterLink, useRouter } from "vue-router";
 
 const query = ref("");
 const router = useRouter();
@@ -62,7 +62,7 @@ function search() {
           <tr><th>Package loader</th><td><span class="label">Not published</span></td></tr>
         </tbody>
       </table>
-      <p><a href="/docs/deployment">API deployment notes</a></p>
+      <p><RouterLink to="/docs/deployment">API deployment notes</RouterLink></p>
     </aside>
   </div>
 
