@@ -11,15 +11,44 @@ const error = ref("");
 
 const activeFilter = computed(() => {
   const filter = route.query.filter;
-  return ["verified", "reviewed", "untagged"].includes(filter) ? filter : "all";
+  return ["public", "verified", "reviewed", "untagged"].includes(filter) ? filter : "all";
 });
 
-const visiblePackages = computed(() => packages.value.filter((item) => {
-  if (activeFilter.value === "verified") return Boolean(item.verified_at);
-  if (activeFilter.value === "reviewed") return Boolean(item.reviewed_at);
-  if (activeFilter.value === "untagged") return !item.reviewed_at && !item.verified_at;
-  return true;
-}));
+function packageTags(item) {
+  return Array.isArray(item.tags) ? item.tags : [];
+}
+
+function packageLight(item) {
+  if (item.status_light === "red") return "red";
+  return packageTags(item).length ? "green" : "orange";
+}
+
+function tagClass(tag) {
+  if (tag === "Public") return "label-success";
+  if (tag === "Verified") return "label-info";
+  if (tag === "Reviewed") return "";
+  return "label-afternoon";
+}
+
+const visiblePackages = computed(() => {
+  const filtered = packages.value.filter((item) => {
+    const tags = packageTags(item);
+    if (activeFilter.value === "public") return tags.includes("Public");
+    if (activeFilter.value === "verified") return tags.includes("Verified");
+    if (activeFilter.value === "reviewed") return tags.includes("Reviewed");
+    if (activeFilter.value === "untagged") return tags.length === 0;
+    return true;
+  });
+
+  return filtered.sort((left, right) => {
+    const leftTags = packageTags(left);
+    const rightTags = packageTags(right);
+    if (leftTags.length === 0 && rightTags.length > 0) return 1;
+    if (leftTags.length > 0 && rightTags.length === 0) return -1;
+    const rank = (tags) => tags.includes("Verified") ? 0 : tags.includes("Reviewed") ? 1 : tags.includes("Public") ? 2 : 3;
+    return rank(leftTags) - rank(rightTags);
+  });
+});
 
 async function search() {
   error.value = "";
@@ -66,22 +95,23 @@ onMounted(() => {
   <table v-else class="table table-striped table-hover table-bordered">
     <thead>
       <tr>
+        <th class="status-light-cell">Light</th>
         <th>Package</th>
         <th>Description</th>
         <th>Latest version</th>
-        <th>Status</th>
+        <th>Tags</th>
       </tr>
     </thead>
     <tbody>
       <tr v-for="item in visiblePackages" :key="item.id || item.owner + '/' + item.name">
+        <td class="status-light-cell">
+          <span class="status-light" :class="'status-light-' + packageLight(item)" :title="packageLight(item)" :aria-label="packageLight(item)"></span>
+        </td>
         <td><strong><RouterLink :to="`/packages/${item.owner}/${item.name}`">{{ item.owner }}/{{ item.name }}</RouterLink></strong></td>
         <td>{{ item.description || "No description provided." }}</td>
         <td><code>{{ item.latest_version || "—" }}</code></td>
-        <td>
-          <span v-if="item.visibility === 'public'" class="label label-success">Public</span>
-          <span v-if="item.reviewed_at" class="label">Reviewed</span>
-          <span v-if="item.verified_at" class="label label-info">Verified</span>
-          <span v-if="!item.reviewed_at && !item.verified_at" class="package-untagged" title="No tags assigned" aria-label="No review or verification tags">●</span>
+        <td class="package-tags">
+          <span v-for="tag in packageTags(item)" :key="tag" class="label" :class="tagClass(tag)">{{ tag }}</span>
         </td>
       </tr>
     </tbody>
