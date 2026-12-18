@@ -35,6 +35,16 @@ watch(() => [route.params.owner, route.params.name], load);
     <li class="active">{{ route.params.owner }}/{{ route.params.name }}</li>
   </ul>
 
+  <div class="page-header" id="package-overview">
+    <h1>{{ route.params.owner }}/{{ route.params.name }}</h1>
+    <p v-if="result?.package.description">{{ result.package.description }}</p>
+    <p v-if="result">
+      <span v-if="result.package.visibility === 'public'" class="label label-success">Public</span>
+      <span v-if="result.package.reviewed_at" class="label">Reviewed</span>
+      <span v-if="result.package.verified_at" class="label label-info">Verified</span>
+    </p>
+  </div>
+
   <div v-if="state === 'unconfigured'" class="alert alert-info">
     <strong>Registry API is not connected.</strong>
     <p>Package details will appear here when the Afternoon API is configured.</p>
@@ -46,21 +56,11 @@ watch(() => [route.params.owner, route.params.name], load);
   </div>
 
   <template v-else-if="result">
-    <div class="page-header">
-      <h1>{{ result.package.owner }}/{{ result.package.name }}</h1>
-      <p>{{ result.package.description || "No description provided." }}</p>
-      <p>
-        <span v-if="result.package.visibility === 'public'" class="label label-success">Public</span>
-        <span v-if="result.package.reviewed_at" class="label">Reviewed</span>
-        <span v-if="result.package.verified_at" class="label label-info">Verified</span>
-      </p>
-    </div>
-
     <div class="row-fluid">
-      <section class="span8">
+      <section class="span8" id="package-versions">
         <h2>Versions</h2>
         <p v-if="!result.versions?.length" class="muted">No published versions.</p>
-        <table v-else class="table table-striped">
+        <table v-else class="table table-striped table-bordered">
           <thead><tr><th>Version</th><th>License</th><th>Published</th></tr></thead>
           <tbody>
             <tr v-for="version in result.versions" :key="version.version">
@@ -71,13 +71,17 @@ watch(() => [route.params.owner, route.params.name], load);
           </tbody>
         </table>
       </section>
+
       <aside class="span4">
-        <h3>Package information</h3>
-        <dl>
-          <dt>Publisher</dt><dd>{{ result.package.owner }}</dd>
-          <dt>License</dt><dd>{{ result.latest_version?.license || "Not specified" }}</dd>
-          <dt>Repository</dt><dd><a v-if="result.package.repository_url" :href="result.package.repository_url" target="_blank" rel="noreferrer">Open repository</a><span v-else>Not provided</span></dd>
-        </dl>
+        <div class="well">
+          <h3>Package information</h3>
+          <dl>
+            <dt>Publisher</dt><dd>{{ result.package.owner }}</dd>
+            <dt>License</dt><dd>{{ result.latest_version?.license || "Not specified" }}</dd>
+            <dt>Repository</dt>
+            <dd><a v-if="result.package.repository_url" :href="result.package.repository_url" target="_blank" rel="noreferrer">Open repository</a><span v-else>Not provided</span></dd>
+          </dl>
+        </div>
       </aside>
     </div>
   </template>
