@@ -12,13 +12,20 @@ const active = computed(() => route.params.section || "overview");
   </div>
 
   <div class="row-fluid">
-    <aside class="span3">
-      <ul class="nav nav-list">
-        <li class="nav-header">Afternoon</li>
-        <li :class="{ active: active === 'overview' }"><RouterLink to="/docs">Overview</RouterLink></li>
-        <li :class="{ active: active === 'browser' }"><RouterLink to="/docs/browser">Browser usage</RouterLink></li>
-        <li :class="{ active: active === 'packages' }"><RouterLink to="/docs/packages">Package model</RouterLink></li>
-        <li :class="{ active: active === 'deployment' }"><RouterLink to="/docs/deployment">Deployment</RouterLink></li>
+    <aside class="span3 bs-docs-sidebar" aria-label="Documentation navigation">
+      <ul class="nav nav-list bs-docs-sidenav">
+        <li :class="{ active: active === 'overview' }">
+          <RouterLink to="/docs"><i class="icon-chevron-right"></i>Overview</RouterLink>
+        </li>
+        <li :class="{ active: active === 'browser' }">
+          <RouterLink to="/docs/browser"><i class="icon-chevron-right"></i>Browser usage</RouterLink>
+        </li>
+        <li :class="{ active: active === 'packages' }">
+          <RouterLink to="/docs/packages"><i class="icon-chevron-right"></i>Package model</RouterLink>
+        </li>
+        <li :class="{ active: active === 'deployment' }">
+          <RouterLink to="/docs/deployment"><i class="icon-chevron-right"></i>Deployment</RouterLink>
+        </li>
       </ul>
     </aside>
 
