@@ -17,9 +17,9 @@ onMounted(async () => {
     const health = await getHealth();
     apiHealth.value = health.status === "ok" ? "online" : "degraded";
     databaseHealth.value = health.database || "unknown";
-  } catch {
-    apiHealth.value = "offline";
-    databaseHealth.value = "unavailable";
+  } catch (cause) {
+    apiHealth.value = cause?.status === 503 ? "degraded" : "offline";
+    databaseHealth.value = cause?.details?.database || "unavailable";
   }
 });
 </script>
