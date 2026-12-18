@@ -1,0 +1,25 @@
+import { createApp } from "vue";
+import { createRouter, createWebHistory } from "vue-router";
+import App from "./App.vue";
+import HomeView from "./views/HomeView.vue";
+import PackagesView from "./views/PackagesView.vue";
+import PackageView from "./views/PackageView.vue";
+import PublishView from "./views/PublishView.vue";
+import DocsView from "./views/DocsView.vue";
+import "./style.css";
+
+const router = createRouter({
+  history: createWebHistory(),
+  scrollBehavior() {
+    return { top: 0 };
+  },
+  routes: [
+    { path: "/", component: HomeView },
+    { path: "/packages", component: PackagesView },
+    { path: "/packages/:owner/:name", component: PackageView },
+    { path: "/publish", component: PublishView },
+    { path: "/docs/:section?", component: DocsView }
+  ]
+});
+
+createApp(App).use(router).mount("#app");
