@@ -1,86 +1,45 @@
-/* Bootstrap 2.3.2 supplies the primary navbar and base navigation styles. */
+/* Bootstrap 2.3.2 provides the main interface components and grid. */
 body {
   padding-top: 60px;
   padding-bottom: 30px;
+}
+
+.afternoon-app {
+  max-width: 940px;
 }
 
 .navbar .brand {
   font-weight: bold;
 }
 
+.secondary-nav {
+  margin: 12px 0 22px;
+}
+
+.secondary-nav .nav-tabs {
+  margin-bottom: 0;
+}
+
 .page-header {
-  margin-top: 20px;
+  margin: 20px 0 18px;
 }
 
 .page-header h1 small {
   font-size: 16px;
 }
 
-/* Secondary documentation navigation, following the Bootstrap 2.3.2 docs layout. */
-.bs-docs-sidenav {
-  width: 228px;
-  margin: 30px 0 0;
-  padding: 0;
-  background-color: #fff;
-  border: 1px solid #e5e5e5;
-  -webkit-border-radius: 6px;
-     -moz-border-radius: 6px;
-          border-radius: 6px;
-  -webkit-box-shadow: 0 1px 4px rgba(0, 0, 0, .065);
-     -moz-box-shadow: 0 1px 4px rgba(0, 0, 0, .065);
-          box-shadow: 0 1px 4px rgba(0, 0, 0, .065);
+.well h2:first-child,
+.well h3:first-child {
+  margin-top: 0;
 }
 
-.bs-docs-sidenav > li > a {
-  display: block;
-  width: 190px;
-  margin: 0 0 -1px;
-  padding: 8px 14px;
-  border: 1px solid #e5e5e5;
+.table th,
+.table td {
+  vertical-align: middle;
 }
 
-.bs-docs-sidenav > li:first-child > a {
-  -webkit-border-radius: 6px 6px 0 0;
-     -moz-border-radius: 6px 6px 0 0;
-          border-radius: 6px 6px 0 0;
-}
-
-.bs-docs-sidenav > li:last-child > a {
-  -webkit-border-radius: 0 0 6px 6px;
-     -moz-border-radius: 0 0 6px 6px;
-          border-radius: 0 0 6px 6px;
-}
-
-.bs-docs-sidenav > .active > a {
-  position: relative;
-  z-index: 2;
-  padding: 9px 15px;
-  border: 0;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, .15);
-  -webkit-box-shadow: inset 1px 0 0 rgba(0, 0, 0, .1), inset -1px 0 0 rgba(0, 0, 0, .1);
-     -moz-box-shadow: inset 1px 0 0 rgba(0, 0, 0, .1), inset -1px 0 0 rgba(0, 0, 0, .1);
-          box-shadow: inset 1px 0 0 rgba(0, 0, 0, .1), inset -1px 0 0 rgba(0, 0, 0, .1);
-}
-
-.bs-docs-sidenav .icon-chevron-right {
-  float: right;
-  margin-top: 2px;
-  margin-right: -6px;
-  opacity: .25;
-}
-
-.bs-docs-sidenav > li > a:hover {
-  background-color: #f5f5f5;
-}
-
-.bs-docs-sidenav a:hover .icon-chevron-right {
-  opacity: .5;
-}
-
-.bs-docs-sidenav .active .icon-chevron-right,
-.bs-docs-sidenav .active a:hover .icon-chevron-right {
-  background-image: url("https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/2.3.2/img/glyphicons-halflings-white.png");
-  opacity: 1;
+.docs-content pre {
+  margin-top: 12px;
 }
 
 .footer {
@@ -102,12 +61,28 @@ body {
     padding-top: 0;
   }
 
-  .bs-docs-sidenav {
-    width: auto;
-    margin: 0 0 20px;
+  .secondary-nav {
+    margin-top: 0;
   }
 
-  .bs-docs-sidenav > li > a {
-    width: auto;
+  .secondary-nav .nav-tabs {
+    border-bottom: 0;
+  }
+
+  .secondary-nav .nav-tabs > li {
+    float: none;
+  }
+
+  .secondary-nav .nav-tabs > li > a {
+    margin-right: 0;
+    border: 1px solid #ddd;
+    border-bottom: 0;
+    -webkit-border-radius: 0;
+       -moz-border-radius: 0;
+            border-radius: 0;
+  }
+
+  .secondary-nav .nav-tabs > li:last-child > a {
+    border-bottom: 1px solid #ddd;
   }
 }
