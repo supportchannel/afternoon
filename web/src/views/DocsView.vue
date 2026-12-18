@@ -1,0 +1,53 @@
+<script setup>
+import { computed } from "vue";
+import { useRoute } from "vue-router";
+
+const route = useRoute();
+const active = computed(() => route.params.section || "overview");
+</script>
+
+<template>
+  <section class="page-heading">
+    <p class="eyebrow">Documentation</p>
+    <h1>Documentation</h1>
+    <p>Design notes and integration reference for Afternoon.</p>
+  </section>
+  <div class="docs-layout">
+    <nav class="docs-sidebar" aria-label="Documentation sections">
+      <RouterLink to="/docs">Overview</RouterLink>
+      <RouterLink to="/docs/browser">Browser usage</RouterLink>
+      <RouterLink to="/docs/packages">Package model</RouterLink>
+      <RouterLink to="/docs/deployment">Deployment</RouterLink>
+    </nav>
+    <article class="docs-article">
+      <template v-if="active === 'browser'">
+        <h2>Planned browser usage</h2>
+        <p>The intended API is a small browser loader. The loader is not published yet, so this is an interface proposal rather than runnable code.</p>
+        <pre><code>&lt;script src="https://afternoonjs.pages.dev/afternoon.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  afternoon.load("publisher/package");
+&lt;/script&gt;</code></pre>
+      </template>
+      <template v-else-if="active === 'packages'">
+        <h2>Package model</h2>
+        <p>Package identifiers use <code>publisher/package</code>. Afternoon stores package metadata and references to external JavaScript files; it does not host package source files itself.</p>
+        <h3>Trust and visibility</h3>
+        <p><strong>Public</strong> describes visibility. <strong>Reviewed</strong> records an operator review. <strong>Verified</strong> reflects the publisher's current GitHub repository write permission. These are separate properties.</p>
+      </template>
+      <template v-else-if="active === 'deployment'">
+        <h2>Monorepo deployment</h2>
+        <p>The web application and Worker API live in separate root directories.</p>
+        <pre><code>/
+├── web/      # Cloudflare Pages root
+└── server/   # Cloudflare Worker root</code></pre>
+        <p>For Pages, set the root directory to <code>web</code>, build command to <code>npm run build</code>, and output directory to <code>dist</code>. Deploy the Worker from <code>server</code> with Wrangler.</p>
+      </template>
+      <template v-else>
+        <h2>About Afternoon</h2>
+        <p>Afternoon is a JavaScript-only package manager, but not dependent on Node.js. It is designed around a registry that discovers and resolves externally hosted JavaScript packages.</p>
+        <h3>Project status</h3>
+        <p>The frontend, Worker API, and database schema are being developed independently. The current site does not imply that package publishing or loading is already available.</p>
+      </template>
+    </article>
+  </div>
+</template>
