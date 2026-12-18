@@ -1,9 +1,10 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { authStatus, currentUser, refreshCurrentUser, signOut } from "../services/auth";
 
 const route = useRoute();
+const router = useRouter();
 const logoutError = ref("");
 const signingOut = ref(false);
 
@@ -20,7 +21,7 @@ const notice = computed(() => {
   if (route.query.error) {
     return "GitHub sign-in could not be completed. Please try again.";
   }
-  if (route.query.status === "signed_in") {
+  if (route.query.status === "signed_in" && authStatus.value === "authenticated") {
     return "You are signed in to Afternoon.";
   }
   return "";
@@ -35,6 +36,7 @@ async function handleSignOut() {
   logoutError.value = "";
   try {
     await signOut();
+    await router.replace("/account");
   } catch (error) {
     logoutError.value = error.message || "Could not sign out.";
   } finally {
