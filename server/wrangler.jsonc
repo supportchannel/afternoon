@@ -7,7 +7,7 @@
   "d1_databases": [
     {
       "binding": "pm",
-      "database_name": "afternoon-db",
+      "database_name": "afternoon",
       "database_id": "dd3335c5-6b7e-4ecc-924f-1e3c8a066c76",
       "migrations_dir": "migrations"
     }
