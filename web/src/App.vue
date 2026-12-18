@@ -1,8 +1,13 @@
 <script setup>
 import { RouterLink, RouterView, useRoute } from "vue-router";
-import { computed } from "vue";
+import { computed, onMounted } from "vue";
+import { authStatus, currentUser, refreshCurrentUser } from "./services/auth";
 
 const route = useRoute();
+
+onMounted(() => {
+  refreshCurrentUser();
+});
 
 const activeSection = computed(() => {
   if (route.path.startsWith("/packages")) return "packages";
@@ -84,6 +89,13 @@ const secondaryItems = computed(() => {
           <li :class="{ active: activeSection === 'publish' }"><RouterLink to="/publish">Publish</RouterLink></li>
           <li :class="{ active: activeSection === 'docs' }"><RouterLink to="/docs">Documentation</RouterLink></li>
           <li><a href="https://github.com/supportchannel/afternoon" target="_blank" rel="noreferrer">GitHub</a></li>
+        </ul>
+        <ul class="nav pull-right">
+          <li :class="{ active: activeSection === 'account' }">
+            <RouterLink to="/account">
+              {{ authStatus === "authenticated" && currentUser ? currentUser.github_login : "Account" }}
+            </RouterLink>
+          </li>
         </ul>
       </div>
     </div>
