@@ -1,13 +1,27 @@
 <script setup>
-import { ref } from "vue";
+import { onMounted, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
+import { getHealth } from "../services/registry";
 
 const query = ref("");
 const router = useRouter();
+const apiHealth = ref("checking");
+const databaseHealth = ref("unknown");
 
 function search() {
   router.push({ path: "/packages", query: query.value.trim() ? { q: query.value.trim() } : {} });
 }
+
+onMounted(async () => {
+  try {
+    const health = await getHealth();
+    apiHealth.value = health.status === "ok" ? "online" : "degraded";
+    databaseHealth.value = health.database || "unknown";
+  } catch {
+    apiHealth.value = "offline";
+    databaseHealth.value = "unavailable";
+  }
+});
 </script>
 
 <template>
@@ -33,22 +47,10 @@ function search() {
       <h2>Package model</h2>
       <table class="table table-bordered table-striped">
         <tbody>
-          <tr>
-            <th>Package ID</th>
-            <td><code>publisher/package</code></td>
-          </tr>
-          <tr>
-            <th>Metadata</th>
-            <td>Package name, publisher, versions, license, and source repository.</td>
-          </tr>
-          <tr>
-            <th>Entry file</th>
-            <td>A URL to a JavaScript file hosted outside Afternoon.</td>
-          </tr>
-          <tr>
-            <th>Package source</th>
-            <td>Remains with the publisher's chosen hosting provider.</td>
-          </tr>
+          <tr><th>Package ID</th><td><code>publisher/package</code></td></tr>
+          <tr><th>Metadata</th><td>Package name, publisher, versions, license, and source repository.</td></tr>
+          <tr><th>Entry file</th><td>A URL to a JavaScript file hosted outside Afternoon.</td></tr>
+          <tr><th>Package source</th><td>Remains with the publisher's chosen hosting provider.</td></tr>
         </tbody>
       </table>
     </section>
@@ -58,7 +60,24 @@ function search() {
       <table class="table table-condensed">
         <tbody>
           <tr><th>Web application</th><td><span class="label label-info">In development</span></td></tr>
-          <tr><th>Registry API</th><td><span class="label label-success">Endpoint configured</span></td></tr>
+          <tr>
+            <th>Registry API</th>
+            <td>
+              <span class="status-light api-status-light" :class="'status-light-' + (apiHealth === 'online' ? 'green' : apiHealth === 'checking' ? 'orange' : 'red')"></span>
+              <span v-if="apiHealth === 'online'" class="label label-success">Online</span>
+              <span v-else-if="apiHealth === 'checking'" class="label label-warning">Checking</span>
+              <span v-else-if="apiHealth === 'degraded'" class="label label-warning">Degraded</span>
+              <span v-else class="label label-important">Offline</span>
+            </td>
+          </tr>
+          <tr>
+            <th>D1 database</th>
+            <td>
+              <span v-if="databaseHealth === 'ready'" class="label label-success">Ready</span>
+              <span v-else-if="databaseHealth === 'checking' || databaseHealth === 'unknown'" class="label">Checking</span>
+              <span v-else class="label label-important">{{ databaseHealth }}</span>
+            </td>
+          </tr>
           <tr><th>Package loader</th><td><span class="label">Not published</span></td></tr>
         </tbody>
       </table>
@@ -69,15 +88,13 @@ function search() {
   <section id="trust-model">
     <h2>Trust and visibility</h2>
     <table class="table table-striped">
-      <thead>
-        <tr><th>Label</th><th>Meaning</th></tr>
-      </thead>
+      <thead><tr><th>Label</th><th>Meaning</th></tr></thead>
       <tbody>
-        <tr><td><span class="label label-success">Public</span></td><td>The package is publicly visible in the registry.</td></tr>
+        <tr><td><span class="label label-success">Public</span></td><td>An explicit package tag. Public visibility alone does not automatically add this tag.</td></tr>
         <tr><td><span class="label">Reviewed</span></td><td>The package has an operator review record.</td></tr>
         <tr><td><span class="label label-info">Verified</span></td><td>The publisher currently has write permission to the linked GitHub repository.</td></tr>
       </tbody>
     </table>
-    <p class="muted">Public visibility, operator review, and publisher verification are separate properties.</p>
+    <p class="muted">A package may be publicly visible without any tags. Such packages appear at the bottom of the package list with an orange status light.</p>
   </section>
 </template>
