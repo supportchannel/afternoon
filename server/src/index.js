@@ -36,13 +36,13 @@ export default {
       return json({
         service: "afternoon-server",
         status: "ok",
-        database: env.DB ? "bound" : "not-bound"
+        database: env.pm ? "bound" : "not-bound"
       });
     }
 
     if (!url.pathname.startsWith("/v1/")) return notFound();
 
-    if (!env.DB) {
+    if (!env.pm) {
       return json({ error: "Registry database is not configured." }, 503);
     }
 
@@ -53,7 +53,7 @@ export default {
       const search = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
 
       const statement = query
-        ? env.DB.prepare(`
+        ? env.pm.prepare(`
             SELECT p.id, p.owner, p.name, p.description, p.visibility,
                    p.reviewed_at, p.verified_at, p.repository_url,
                    (SELECT v.version FROM versions v
@@ -65,7 +65,7 @@ export default {
             ORDER BY p.name ASC
             LIMIT ?
           `).bind(search, search, search, limit)
-        : env.DB.prepare(`
+        : env.pm.prepare(`
             SELECT p.id, p.owner, p.name, p.description, p.visibility,
                    p.reviewed_at, p.verified_at, p.repository_url,
                    (SELECT v.version FROM versions v
@@ -86,7 +86,7 @@ export default {
       const owner = decodeURIComponent(match[1]);
       const name = decodeURIComponent(match[2]);
 
-      const pkg = await env.DB.prepare(`
+      const pkg = await env.pm.prepare(`
         SELECT id, owner, name, description, visibility, repository_url,
                reviewed_at, verified_at, created_at, updated_at
         FROM packages
@@ -96,7 +96,7 @@ export default {
 
       if (!pkg) return notFound();
 
-      const versions = await env.DB.prepare(`
+      const versions = await env.pm.prepare(`
         SELECT version, entry_url, integrity, license, published_at
         FROM versions
         WHERE package_id = ?
