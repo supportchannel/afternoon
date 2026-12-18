@@ -1,0 +1,16 @@
+{
+  "name": "afternoon-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:create": "wrangler d1 create afternoon-db",
+    "db:migrate:local": "wrangler d1 migrations apply afternoon-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply afternoon-db --remote"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
