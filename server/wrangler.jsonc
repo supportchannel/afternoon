@@ -6,10 +6,9 @@
   "workers_dev": true,
   "d1_databases": [
     {
-      "binding": "DB",
+      "binding": "pm",
       "database_name": "afternoon-db",
-      // Replace with the database_id returned by: npm run db:create
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "dd3335c5-6b7e-4ecc-924f-1e3c8a066c76",
       "migrations_dir": "migrations"
     }
   ]
