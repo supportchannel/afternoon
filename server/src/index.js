@@ -1553,7 +1553,7 @@ export default {
       return publisherPublishVersion(request, env, publisherOwner, publisherName);
     }
 
-    const publisherVersionDeleteMatch = url.pathname.match(/^\\/v1\\/packages\\/([^/]+)\\/([^/]+)\\/versions\\/([^/]+)$/);
+    const publisherVersionDeleteMatch = url.pathname.match(/^\/v1\/packages\/([^/]+)\/([^/]+)\/versions\/([^/]+)$/);
     if (publisherVersionDeleteMatch && request.method === "DELETE") {
       let publisherOwner;
       try {
@@ -1570,7 +1570,7 @@ export default {
       );
     }
 
-    const publisherPackageDeleteMatch = url.pathname.match(/^\\/v1\\/packages\\/([^/]+)\\/([^/]+)$/);
+    const publisherPackageDeleteMatch = url.pathname.match(/^\/v1\/packages\/([^/]+)\/([^/]+)$/);
     if (publisherPackageDeleteMatch && request.method === "DELETE") {
       let publisherOwner;
       try {
