@@ -21,12 +21,12 @@ const sections = [
         id: "introduction", title: "What is Afternoon?", status: "stable",
         summary: "A general-purpose JavaScript package registry and publishing service, with a browser loader.",
         blocks: [
-          p("Afternoon is a general-purpose JavaScript package registry and publishing service, designed for discovering, publishing, versioning, and distributing reusable JavaScript packages. Its model is similar in purpose to npm: packages are not restricted to a particular category, console, or utility task. Developers can publish libraries, frameworks, UI components, SDKs, adapters, application modules, browser integrations, developer tools, and other JavaScript software."),
+          p("Afternoon is a general-purpose JavaScript package registry and publishing service for discovering, publishing, versioning, and distributing JavaScript packages. It serves the same broad purpose as a package registry such as npm: a place where developers publish reusable software and consumers discover specific package versions. Afternoon does not assign packages to a fixed set of use-case categories or prescribe what a package must do."),
           p("Afternoon itself is implemented as a JavaScript-based service. It provides a Registry API, a GitHub-connected publishing workflow, version metadata, integrity and digital-signature verification, and a browser loader. Package source files remain hosted by their publishers and are referenced by the published version entry URL."),
           p("The browser loader is one way to consume packages, not the definition or limit of what a package can be. Its current runtime methods target browser-compatible classic scripts and ES modules. Other JavaScript runtimes may use the Registry metadata through their own integration; a Node.js CLI and automatic dependency installation are not currently provided."),
           p("Afternoon stores package metadata and version records. Package source files remain hosted by their publishers, for example in a GitHub repository delivered through a CDN."),
           h("What Afternoon provides"),
-          list("A general-purpose registry for JavaScript packages of different kinds.", "Package identifiers in publisher/package format and versioned publication records.", "A GitHub-connected publisher workflow and external HTTPS entry URLs.", "SHA-256 integrity metadata and RSA-SHA256 package signatures.", "A browser loader for classic scripts and ES modules."),
+          list("A general-purpose Registry for JavaScript packages, without a purpose-based category system.", "Package identifiers in publisher/package format and versioned publication records.", "A GitHub-connected publishing workflow and publisher-hosted entry URLs.", "SHA-256 integrity metadata and RSA-SHA256 package signatures.", "A built-in browser Loader for classic scripts and ES modules."),
           note("Afternoon does not currently provide a Node.js CLI, a package build system, dependency installation, or automatic dependency resolution.", "warning")
         ]
       },
@@ -106,27 +106,18 @@ const sections = [
         ]
       },
       {
-        id: "package-types", title: "Package types and use cases", status: "stable",
-        summary: "Afternoon is for general-purpose JavaScript packages, not one category of tooling.",
+        id: "package-scope", title: "Package scope", status: "stable",
+        summary: "The Registry does not define what a JavaScript package must be used for.",
         blocks: [
-          p("Afternoon does not classify or restrict packages by their purpose. A package can provide an entire interface, a component system, an animation engine, motion effects, transitions, visualizations, interactive experiences, a theme, a design system, a framework, an SDK, an API client, an adapter, data-processing logic, developer tooling, or any other reusable JavaScript software. The Registry is not limited to console utilities, logging, or backend helpers."),
-          table(["Package category", "Example purpose"], [
-            ["Interfaces and UI systems", "Complete interfaces, component libraries, widgets, navigation systems, and interactive controls."],
-            ["Animation and motion", "Animation engines, transitions, timelines, motion effects, and interactive visual behavior."],
-            ["Visuals and graphics", "Canvas rendering, data visualization, charts, visual effects, and creative coding tools."],
-            ["Themes and design systems", "Tokens, typography systems, themes, reusable styles, and design-system integrations."],
-            ["Libraries and frameworks", "Reusable functionality, application foundations, and developer-facing frameworks."],
-            ["SDKs and API clients", "Connect JavaScript applications to external services."],
-            ["Utilities and data", "Formatting, parsing, validation, data transformation, and shared helpers."],
-            ["Developer tooling", "Build helpers, code generators, testing utilities, and development integrations."],
-            ["Application modules", "Reusable features and domain-specific application logic."]
-          ]),
-          p("These are examples, not official package classes or a required taxonomy. Publishers choose the purpose, interface, behavior, dependencies, and supported runtime environments of their own packages. A package may define a UI, draw or animate visual content, add interactions to an application, or provide a low-level library used by other packages."),
-          p("A JavaScript package can also reference companion resources such as stylesheets, images, fonts, or other files hosted by its publisher. The current Afternoon version record verifies one JavaScript entry URL; it is not yet a general multi-file asset bundle or npm-compatible installation format."),
-          note("Package purpose is broad, while loader compatibility is specific. The current built-in Loader targets browser-compatible classic scripts and ES modules; this does not mean the Registry is limited to browser UI, console, utility, or logging packages.", "info")
+          p("Afternoon has no official package-purpose taxonomy, allowlist of package categories, or preferred type of software. A package is defined by its publisher, name, version, metadata, and published entry point. What that package does is determined by its author and the applications that consume it."),
+          p("A package may be a small function, a reusable library, a complete interface, an animation or rendering system, an application framework, a game subsystem, an audio or graphics engine, an SDK, a developer tool, or a larger collection of reusable application logic. These are only illustrations; they are not categories that packages must choose from."),
+          p("The Registry is concerned with distribution and version identity: who published a package, which version is selected, where its entry is hosted, and whether its published integrity and signature checks pass. It does not decide whether a package is a UI component, an engine, a utility, or something else."),
+          h("Purpose is open; compatibility is technical"),
+          p("The package author chooses the package's purpose, API, design, behavior, dependencies, and intended runtime. Consumers must use a runtime that supports the package's code and dependencies. A package that targets a particular host environment may require that environment's APIs or companion resources."),
+          note("Current implementation detail: each published version has one entry_url, and the built-in Loader currently loads browser-compatible classic scripts or ES modules. This is a limitation of the current publishing and loading implementation, not a rule limiting what kinds of JavaScript software may be registered.", "warning"),
+          p("The current Registry version model does not provide a native multi-file package archive or automatic asset installation. Companion files such as stylesheets, images, fonts, or other resources remain hosted by the publisher and must be referenced or loaded by the package according to its own design.")
         ]
       },
-      {
         id: "manifest", title: "Package manifest", status: "stable",
         summary: "Metadata used by package authors and publishing.",
         blocks: [
@@ -581,7 +572,10 @@ const legacySection = {
 const resolvedRoute = computed(() => {
   const rawSection = route.params.section || "overview";
   if (legacySection[rawSection]) return legacySection[rawSection];
-  return { section: rawSection, page: route.params.page || "" };
+  const page = rawSection === "packages" && route.params.page === "package-types"
+    ? "package-scope"
+    : (route.params.page || "");
+  return { section: rawSection, page };
 });
 
 const currentSection = computed(() =>
@@ -624,7 +618,7 @@ function statusLabel(status) {
 <template>
   <div class="page-header docs-page-header">
     <h1>Documentation <small>Afternoon technical reference</small></h1>
-    <p class="lead">Discover, develop, publish, and integrate JavaScript packages with Afternoon.</p>
+    <p class="lead">A general-purpose home for publishing and discovering JavaScript packages.</p>
   </div>
 
   <div class="docs-breadcrumb">
