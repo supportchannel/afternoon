@@ -662,13 +662,25 @@ function statusLabel(status) {
 <template>
   <div class="page-header docs-page-header"><h1>Documentation <small>Afternoon technical reference</small></h1><p class="lead">A general-purpose home for publishing and discovering JavaScript packages.</p></div>
 
-  <div v-if="isPackageChooser" class="package-format-page">
-    <div class="package-format-intro"><h2>Package Development</h2><p>Choose the JavaScript format you are developing for Afternoon.</p></div>
-    <div class="package-format-choices">
-      <RouterLink class="package-format-choice classic" to="/docs/packages/classic"><span class="format-choice-index">01 / SCRIPT</span><span class="format-choice-title">Classic Script</span><span class="format-choice-description">Global API · Script execution · Browser integration</span><span class="format-choice-action">Explore Classic Script <b>→</b></span></RouterLink>
-      <RouterLink class="package-format-choice ecmascript" to="/docs/packages/ecmascript"><span class="format-choice-index">02 / MODULE</span><span class="format-choice-title">ECMAScript Modules</span><span class="format-choice-description">Imports · Exports · Module namespace</span><span class="format-choice-action">Explore ECMAScript <b>→</b></span></RouterLink>
+  <div v-if="isPackageChooser">
+    <div class="page-header">
+      <h2>Package Development</h2>
     </div>
-    <div class="package-format-footer"><RouterLink to="/docs/packages/specification">Package Specification →</RouterLink><span>Shared publication rules, metadata, versioning, and verification.</span></div>
+    <p>Select the script format for your package.</p>
+    <div class="row-fluid">
+      <div class="span6">
+        <h3>Classic Script</h3>
+        <p>Develop a browser script that exposes its public API through a global namespace.</p>
+        <RouterLink class="btn btn-large btn-block" to="/docs/packages/classic">Classic Script documentation</RouterLink>
+      </div>
+      <div class="span6">
+        <h3>ECMAScript Modules</h3>
+        <p>Develop a JavaScript module with explicit imports and exports.</p>
+        <RouterLink class="btn btn-large btn-block" to="/docs/packages/ecmascript">ECMAScript documentation</RouterLink>
+      </div>
+    </div>
+    <hr>
+    <p><RouterLink to="/docs/packages/specification">Package Specification</RouterLink> — Shared identity, versioning, metadata, and verification rules.</p>
   </div>
 
   <template v-else-if="manualFormat">
@@ -678,7 +690,11 @@ function statusLabel(status) {
       <main class="span9 docs-main">
         <article class="docs-article">
           <div class="docs-article-heading"><div><h2>{{ isManualArticle ? specialCurrentPage.title : packageManuals[manualFormat].label }}</h2><p class="muted">{{ isManualArticle ? specialCurrentPage.summary : packageManuals[manualFormat].description }}</p></div><span class="label label-success">Stable</span></div>
-          <template v-if="isManualIndex"><div v-for="(block,index) in packageManuals[manualFormat].overview" :key="index" class="docs-block"><p v-if="block.type==='paragraph'">{{ block.text }}</p><div v-else-if="block.type==='note'" class="alert" :class="`alert-${block.tone}`">{{ block.text }}</div><div v-else-if="block.type==='code'" class="docs-code-block"><div class="docs-code-label">{{ block.label }}</div><pre><code>{{ block.text }}</code></pre></div><ul v-else-if="block.type==='list'"><li v-for="item in block.items" :key="item">{{ item }}</li></ul></div><div class="developascript-entry"><div><small>DEVELOPMENT HANDBOOK</small><h3>DevelopaScript</h3><p>Detailed instructions for designing, implementing, testing, and preparing a package for publication.</p></div><RouterLink :to="`/docs/packages/${manualFormat}/developascript/overview`">Open handbook <b>→</b></RouterLink></div></template>
+          <template v-if="isManualIndex"><div v-for="(block,index) in packageManuals[manualFormat].overview" :key="index" class="docs-block"><p v-if="block.type==='paragraph'">{{ block.text }}</p><div v-else-if="block.type==='note'" class="alert" :class="`alert-${block.tone}`">{{ block.text }}</div><div v-else-if="block.type==='code'" class="docs-code-block"><div class="docs-code-label">{{ block.label }}</div><pre><code>{{ block.text }}</code></pre></div><ul v-else-if="block.type==='list'"><li v-for="item in block.items" :key="item">{{ item }}</li></ul></div><div class="well well-small">
+            <h3>DevelopaScript</h3>
+            <p>Detailed instructions for structuring, writing, testing, and preparing this package format for publication.</p>
+            <RouterLink class="btn" :to="`/docs/packages/${manualFormat}/developascript/overview`">Open DevelopaScript</RouterLink>
+          </div></template>
           <template v-else><div v-for="(block,index) in specialCurrentPage.blocks" :key="index" class="docs-block"><h3 v-if="block.type==='heading'">{{ block.text }}</h3><p v-else-if="block.type==='paragraph'">{{ block.text }}</p><div v-else-if="block.type==='note'" class="alert" :class="`alert-${block.tone}`">{{ block.text }}</div><div v-else-if="block.type==='code'" class="docs-code-block"><div class="docs-code-label">{{ block.label }}</div><pre><code>{{ block.text }}</code></pre></div><ul v-else-if="block.type==='list'"><li v-for="item in block.items" :key="item">{{ item }}</li></ul><table v-else-if="block.type==='table'" class="table table-striped table-bordered docs-reference-table"><thead><tr><th v-for="header in block.headers" :key="header">{{ header }}</th></tr></thead><tbody><tr v-for="(row,i) in block.rows" :key="i"><td v-for="(cell,j) in row" :key="j">{{ cell }}</td></tr></tbody></table></div><nav class="docs-pager"><RouterLink v-if="specialPrevious" class="docs-pager-item previous" :to="specialPageTo(specialPrevious)"><small>Previous</small><strong>← {{ specialPrevious.title }}</strong></RouterLink><span v-else></span><RouterLink v-if="specialNext" class="docs-pager-item next" :to="specialPageTo(specialNext)"><small>Next</small><strong>{{ specialNext.title }} →</strong></RouterLink></nav></template>
         </article>
       </main>
