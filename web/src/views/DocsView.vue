@@ -40,6 +40,8 @@ console.log(greet("Afternoon")); // Hello, Afternoon!</code></pre>
         <li>The package entry must be an HTTPS-hosted browser-compatible ES module. The host must allow cross-origin requests.</li>
         <li>Without an integrity value, the loader imports the entry URL directly. The browser resolves the module's own imports normally.</li>
         <li>When a version has a Subresource Integrity value, the loader downloads and verifies the entry bytes before importing them from a Blob URL. Integrity-protected entries must be self-contained ES modules; relative imports from that Blob URL are not supported.</li>
+        <li>For reproducible releases, use a commit- or version-tag-pinned entry URL and publish an integrity value. A branch URL such as <code>@main</code> can change without publishing a new registry version.</li>
+        <li>Loader v0.1 resolves one package entry at a time. Registry dependency declarations, transitive dependency resolution, and semantic-version ranges are not implemented yet.</li>
         <li>Loading a package executes its code in the page's JavaScript context. Only load packages and versions you trust.</li>
       </ul>
     </template>
