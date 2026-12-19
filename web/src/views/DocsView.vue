@@ -671,11 +671,17 @@ function statusLabel(status) {
       <div class="span6">
         <h3>Classic Script</h3>
         <p>Develop a browser script that exposes its public API through a global namespace.</p>
-        <RouterLink class="btn btn-large btn-block" to="/docs/packages/classic">Classic Script documentation</RouterLink>
       </div>
       <div class="span6">
         <h3>ECMAScript Modules</h3>
         <p>Develop a JavaScript module with explicit imports and exports.</p>
+      </div>
+    </div>
+    <div class="row-fluid">
+      <div class="span6">
+        <RouterLink class="btn btn-large btn-block" to="/docs/packages/classic">Classic Script documentation</RouterLink>
+      </div>
+      <div class="span6">
         <RouterLink class="btn btn-large btn-block" to="/docs/packages/ecmascript">ECMAScript documentation</RouterLink>
       </div>
     </div>
