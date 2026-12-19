@@ -634,7 +634,7 @@ const isManualIndex = computed(() => !!manualFormat.value && route.params.subsec
 const isManualArticle = computed(() => !!manualFormat.value && route.params.subsection === "developascript");
 const isSpecification = computed(() => route.params.section === "packages" && route.params.page === "specification");
 const specialPageList = computed(() => isManualArticle.value ? packageManuals[manualFormat.value].pages : (isSpecification.value ? packageSpecifications : []));
-const specialCurrentPage = computed(() => specialPageList.value.find(page => page.id === (route.params.article || "overview")) || specialPageList.value[0]);
+const specialCurrentPage = computed(() => specialPageList.value.find(page => page.id === (isSpecification.value ? (route.params.subsection || route.params.article || "identity") : (route.params.article || "overview"))) || specialPageList.value[0]);
 const currentSection = computed(() => sections.find(section => section.id === resolvedRoute.value.section) || sections[0]);
 const currentPage = computed(() => currentSection.value.pages.find(page => page.id === resolvedRoute.value.page) || currentSection.value.pages[0]);
 const allPages = computed(() => sections.flatMap(section => section.pages.map(page => ({ ...page, sectionId: section.id, sectionLabel: section.label }))));
