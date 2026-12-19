@@ -102,8 +102,7 @@ const secondaryItems = computed(() => {
     </div>
   </div>
 
-  <div class="afternoon-scroll-area">
-    <div class="container afternoon-app">
+  <div class="container afternoon-app">
     <nav v-if="secondaryItems.length" class="secondary-nav" aria-label="Section navigation">
       <ul class="nav nav-tabs">
         <li v-for="item in secondaryItems" :key="item.label" :class="{ active: item.active }">
@@ -123,6 +122,5 @@ const secondaryItems = computed(() => {
       <p>Afternoon · A JavaScript-only package manager, but not dependent on Node.js.</p>
       <p><a href="https://github.com/supportchannel/afternoon" target="_blank" rel="noreferrer">Source code</a> · Apache License 2.0</p>
     </footer>
-    </div>
   </div>
 </template>
