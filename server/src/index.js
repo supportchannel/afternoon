@@ -1013,9 +1013,29 @@ async function publisherSignPackageVersion(env, details) {
       headers: { Accept: "text/javascript, application/javascript, */*;q=0.8" },
       signal: controller.signal
     });
-  } catch {
+  } catch (error) {
+    const entryHost = (() => {
+      try {
+        return new URL(details.entryUrl).hostname;
+      } catch {
+        return "invalid-url";
+      }
+    })();
+    const cause = error && typeof error === "object" ? error.cause : null;
+    const diagnostic = [
+      error && error.name,
+      error && error.message,
+      cause && cause.name,
+      cause && cause.message,
+      cause && cause.code
+    ].filter((value) => typeof value === "string" && value.length > 0).join(": ");
+    console.error("Afternoon package entry fetch failed.", {
+      host: entryHost,
+      diagnostic: diagnostic || "Unknown fetch error"
+    });
     return {
-      error: "Afternoon could not fetch the package entry file. Make sure the HTTPS URL is publicly reachable and does not redirect.",
+      error: "Afternoon could not fetch the package entry file from " + entryHost +
+        (diagnostic ? ". " + diagnostic : ". Check Worker outbound connectivity, redirects, and timeout."),
       status: 422
     };
   } finally {
