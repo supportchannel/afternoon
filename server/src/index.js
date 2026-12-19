@@ -127,6 +127,9 @@ async function checkDatabase(db) {
     await db.prepare("SELECT id FROM auth_identities LIMIT 0").all();
     await db.prepare("SELECT id FROM sessions LIMIT 0").all();
     await db.prepare("SELECT state_hash FROM oauth_transactions LIMIT 0").all();
+    await db.prepare("SELECT installation_id FROM publisher_installations LIMIT 0").all();
+    await db.prepare("SELECT repository_id FROM publisher_repositories LIMIT 0").all();
+    await db.prepare("SELECT delivery_id FROM publisher_webhook_deliveries LIMIT 0").all();
     return "ready";
   } catch {
     return "schema-missing";
@@ -397,6 +400,471 @@ async function githubCallback(request, env, url) {
   }
 }
 
+
+function encodeDerLength(length) {
+  if (length < 0x80) return [length];
+  const bytes = [];
+  let remaining = length;
+  while (remaining > 0) {
+    bytes.unshift(remaining & 0xff);
+    remaining >>>= 8;
+  }
+  return [0x80 | bytes.length, ...bytes];
+}
+
+function concatBytes(...parts) {
+  const length = parts.reduce((total, part) => total + part.length, 0);
+  const output = new Uint8Array(length);
+  let offset = 0;
+  for (const part of parts) {
+    output.set(part, offset);
+    offset += part.length;
+  }
+  return output;
+}
+
+function publisherPrivateKeyDer(pem) {
+  const match = String(pem || "").trim().match(
+    /-----BEGIN (PRIVATE KEY|RSA PRIVATE KEY)-----([\s\S]+?)-----END \1-----/
+  );
+  if (!match) throw new Error("Invalid GitHub App private key PEM.");
+
+  const binary = atob(match[2].replace(/\s/g, ""));
+  const der = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  if (match[1] === "PRIVATE KEY") return der;
+
+  // GitHub App downloads commonly use PKCS#1; WebCrypto imports PKCS#8.
+  const version = Uint8Array.from([0x02, 0x01, 0x00]);
+  const algorithm = Uint8Array.from([
+    0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86,
+    0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00
+  ]);
+  const privateKeyOctets = concatBytes(
+    Uint8Array.from([0x04, ...encodeDerLength(der.length)]),
+    der
+  );
+  const body = concatBytes(version, algorithm, privateKeyOctets);
+  return concatBytes(
+    Uint8Array.from([0x30, ...encodeDerLength(body.length)]),
+    body
+  );
+}
+
+async function publisherAppJwt(env) {
+  const appId = String(env.GITHUB_PUBLISHER_APP_ID || "").trim();
+  const privateKeyBinding = env.GITHUB_PUBLISHER_PRIVATE_KEY;
+  const privateKeyPem = privateKeyBinding && typeof privateKeyBinding.get === "function"
+    ? await privateKeyBinding.get()
+    : privateKeyBinding;
+
+  if (!/^\d+$/.test(appId) || !privateKeyPem) {
+    throw new Error("GitHub Publisher App credentials are not configured.");
+  }
+
+  const key = await crypto.subtle.importKey(
+    "pkcs8",
+    publisherPrivateKeyDer(privateKeyPem),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+
+  const now = Math.floor(Date.now() / 1000);
+  const header = base64Url(new TextEncoder().encode(JSON.stringify({ alg: "RS256", typ: "JWT" })));
+  const payload = base64Url(new TextEncoder().encode(JSON.stringify({
+    iat: now - 60,
+    exp: now + 9 * 60,
+    iss: appId
+  })));
+  const unsigned = header + "." + payload;
+  const signature = await crypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5",
+    key,
+    new TextEncoder().encode(unsigned)
+  );
+  return unsigned + "." + base64Url(new Uint8Array(signature));
+}
+
+async function publisherGithubApi(path, token, method = "GET", body = null) {
+  const headers = {
+    Accept: "application/vnd.github+json",
+    Authorization: "Bearer " + token,
+    "X-GitHub-Api-Version": GITHUB_API_VERSION,
+    "User-Agent": "Afternoon-Publisher"
+  };
+  const options = { method, headers };
+  if (body !== null) {
+    headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+
+  const response = await fetch("https://api.github.com" + path, options);
+  const raw = await response.text();
+  let data = null;
+  if (raw) {
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      throw new Error("GitHub returned an invalid API response.");
+    }
+  }
+  if (!response.ok) {
+    throw new Error("GitHub API request failed with status " + response.status + ".");
+  }
+  return data;
+}
+
+async function publisherInstallationStatement(db, installation, now, userId = null, linkUser = false) {
+  if (!installation || !Number.isSafeInteger(Number(installation.id)) ||
+      !installation.account || !Number.isSafeInteger(Number(installation.account.id)) ||
+      !installation.account.login) return null;
+
+  const suspendedAt = installation.suspended_at
+    ? Math.floor(new Date(installation.suspended_at).getTime() / 1000) || now
+    : null;
+  const sql = linkUser
+    ? "INSERT INTO publisher_installations " +
+      "(installation_id, user_id, github_account_id, account_login, account_type, repository_selection, permissions_json, suspended_at, created_at, updated_at) " +
+      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+      "ON CONFLICT(installation_id) DO UPDATE SET user_id = excluded.user_id, " +
+      "github_account_id = excluded.github_account_id, account_login = excluded.account_login, " +
+      "account_type = excluded.account_type, repository_selection = excluded.repository_selection, " +
+      "permissions_json = excluded.permissions_json, suspended_at = excluded.suspended_at, updated_at = excluded.updated_at"
+    : "INSERT INTO publisher_installations " +
+      "(installation_id, user_id, github_account_id, account_login, account_type, repository_selection, permissions_json, suspended_at, created_at, updated_at) " +
+      "VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?) " +
+      "ON CONFLICT(installation_id) DO UPDATE SET github_account_id = excluded.github_account_id, " +
+      "account_login = excluded.account_login, account_type = excluded.account_type, " +
+      "repository_selection = excluded.repository_selection, permissions_json = excluded.permissions_json, " +
+      "suspended_at = excluded.suspended_at, updated_at = excluded.updated_at";
+
+  const values = linkUser
+    ? [
+        Number(installation.id), userId, Number(installation.account.id),
+        String(installation.account.login), String(installation.account.type || "User"),
+        String(installation.repository_selection || "selected"),
+        JSON.stringify(installation.permissions || {}), suspendedAt, now, now
+      ]
+    : [
+        Number(installation.id), Number(installation.account.id),
+        String(installation.account.login), String(installation.account.type || "User"),
+        String(installation.repository_selection || "selected"),
+        JSON.stringify(installation.permissions || {}), suspendedAt, now, now
+      ];
+  return db.prepare(sql).bind(...values);
+}
+
+function publisherRepositoryStatement(db, installationId, repository, now) {
+  if (!repository || !Number.isSafeInteger(Number(repository.id)) || !repository.full_name) return null;
+  const sql =
+    "INSERT INTO publisher_repositories " +
+    "(repository_id, installation_id, owner_login, full_name, is_private, default_branch, is_archived, pushed_at, created_at, updated_at) " +
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+    "ON CONFLICT(repository_id) DO UPDATE SET installation_id = excluded.installation_id, " +
+    "owner_login = excluded.owner_login, full_name = excluded.full_name, " +
+    "is_private = excluded.is_private, default_branch = excluded.default_branch, " +
+    "is_archived = excluded.is_archived, pushed_at = excluded.pushed_at, updated_at = excluded.updated_at";
+  return db.prepare(sql).bind(
+    Number(repository.id),
+    Number(installationId),
+    String(repository.owner && repository.owner.login || repository.full_name.split("/")[0]),
+    String(repository.full_name),
+    repository.private ? 1 : 0,
+    repository.default_branch || null,
+    repository.archived ? 1 : 0,
+    repository.pushed_at || null,
+    now,
+    now
+  );
+}
+
+async function publisherGithubSetup(request, env, url) {
+  if (!env.pm || await checkDatabase(env.pm) !== "ready") {
+    return json({ error: "Publisher database migration is not applied." }, 503, request, env);
+  }
+
+  const rawInstallationId = url.searchParams.get("installation_id") || "";
+  if (!/^\d+$/.test(rawInstallationId) || !Number.isSafeInteger(Number(rawInstallationId))) {
+    return json({ error: "A valid GitHub installation_id is required." }, 400, request, env);
+  }
+  const installationId = Number(rawInstallationId);
+
+  let session;
+  try {
+    session = await currentSession(request, env.pm);
+  } catch {
+    return json({ error: "Afternoon account session could not be verified." }, 503, request, env);
+  }
+  if (!session) {
+    return json({
+      error: "Sign in to Afternoon before connecting a GitHub installation.",
+      installation_id: installationId
+    }, 401, request, env);
+  }
+
+  try {
+    const appJwt = await publisherAppJwt(env);
+    const installation = await publisherGithubApi(
+      "/app/installations/" + installationId,
+      appJwt
+    );
+    if (!installation || Number(installation.id) !== installationId) {
+      return json({ error: "GitHub installation could not be verified." }, 404, request, env);
+    }
+
+    const tokenData = await publisherGithubApi(
+      "/app/installations/" + installationId + "/access_tokens",
+      appJwt,
+      "POST",
+      {}
+    );
+    if (!tokenData || !tokenData.token) {
+      return json({ error: "GitHub did not issue an installation access token." }, 502, request, env);
+    }
+
+    const repositories = [];
+    for (let page = 1; page <= 100; page += 1) {
+      const data = await publisherGithubApi(
+        "/installation/repositories?per_page=100&page=" + page,
+        tokenData.token
+      );
+      const pageRepositories = Array.isArray(data && data.repositories) ? data.repositories : [];
+      repositories.push(...pageRepositories);
+      if (pageRepositories.length < 100) break;
+      if (page === 100) throw new Error("Repository list exceeded the supported pagination limit.");
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+    const installStatement = await publisherInstallationStatement(
+      env.pm,
+      installation,
+      now,
+      session.id,
+      true
+    );
+    if (!installStatement) {
+      return json({ error: "GitHub returned incomplete installation metadata." }, 502, request, env);
+    }
+    await installStatement.run();
+
+    const repositoryIds = new Set();
+    const statements = repositories
+      .map((repository) => {
+        if (!Number.isSafeInteger(Number(repository.id))) return null;
+        repositoryIds.add(Number(repository.id));
+        return publisherRepositoryStatement(env.pm, installationId, repository, now);
+      })
+      .filter(Boolean);
+
+    for (let index = 0; index < statements.length; index += 80) {
+      await env.pm.batch(statements.slice(index, index + 80));
+    }
+
+    const existing = await env.pm.prepare(
+      "SELECT repository_id FROM publisher_repositories WHERE installation_id = ?"
+    ).bind(installationId).all();
+    const staleIds = (existing.results || [])
+      .map((row) => Number(row.repository_id))
+      .filter((id) => !repositoryIds.has(id));
+    for (let index = 0; index < staleIds.length; index += 80) {
+      const removals = staleIds.slice(index, index + 80).map((id) =>
+        env.pm.prepare(
+          "DELETE FROM publisher_repositories WHERE installation_id = ? AND repository_id = ?"
+        ).bind(installationId, id)
+      );
+      await env.pm.batch(removals);
+    }
+
+    const target = new URL("/account", appOrigin(env));
+    target.searchParams.set("publisher", "connected");
+    target.searchParams.set("installation", String(installationId));
+    return new Response(null, {
+      status: 302,
+      headers: { Location: target.toString(), "Cache-Control": "no-store" }
+    });
+  } catch {
+    return json({
+      error: "Afternoon could not finish connecting this GitHub installation. Check the Publisher App credentials and permissions."
+    }, 502, request, env);
+  }
+}
+
+async function publisherWebhookSignature(secret, rawBody) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(rawBody)
+  );
+  return "sha256=" + Array.from(new Uint8Array(signature))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function publisherGithubWebhook(request, env) {
+  const secretBinding = env.GITHUB_PUBLISHER_WEBHOOK_SECRET;
+  const webhookSecret = secretBinding && typeof secretBinding.get === "function"
+    ? await secretBinding.get()
+    : secretBinding;
+  if (!webhookSecret) {
+    return json({ error: "Publisher webhook secret is not configured." }, 503, request, env);
+  }
+
+  const declaredLength = Number(request.headers.get("Content-Length") || 0);
+  if (declaredLength > 5 * 1024 * 1024) {
+    return json({ error: "Webhook payload is too large." }, 413, request, env);
+  }
+
+  const rawBody = await request.text();
+  if (new TextEncoder().encode(rawBody).length > 5 * 1024 * 1024) {
+    return json({ error: "Webhook payload is too large." }, 413, request, env);
+  }
+
+  const suppliedSignature = request.headers.get("X-Hub-Signature-256") || "";
+  const expectedSignature = await publisherWebhookSignature(webhookSecret, rawBody);
+  if (!constantTimeEqual(suppliedSignature, expectedSignature)) {
+    return json({ error: "Invalid webhook signature." }, 401, request, env);
+  }
+
+  const event = request.headers.get("X-GitHub-Event") || "";
+  const deliveryId = request.headers.get("X-GitHub-Delivery") || "";
+  if (!event || !deliveryId) {
+    return json({ error: "Missing GitHub webhook headers." }, 400, request, env);
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(rawBody);
+  } catch {
+    return json({ error: "Invalid webhook JSON." }, 400, request, env);
+  }
+
+  if (!env.pm || await checkDatabase(env.pm) !== "ready") {
+    return json({ error: "Publisher database migration is not applied." }, 503, request, env);
+  }
+
+  const duplicate = await env.pm.prepare(
+    "SELECT delivery_id FROM publisher_webhook_deliveries WHERE delivery_id = ? LIMIT 1"
+  ).bind(deliveryId).first();
+  if (duplicate) return json({ accepted: true, duplicate: true }, 202, request, env);
+
+  const now = Math.floor(Date.now() / 1000);
+  const action = typeof payload.action === "string" ? payload.action : null;
+  const installationId = Number.isSafeInteger(Number(payload.installation && payload.installation.id))
+    ? Number(payload.installation.id)
+    : null;
+  const repositoryId = Number.isSafeInteger(Number(payload.repository && payload.repository.id))
+    ? Number(payload.repository.id)
+    : null;
+
+  const statements = [
+    env.pm.prepare(
+      "INSERT OR IGNORE INTO publisher_webhook_deliveries " +
+      "(delivery_id, event, action, installation_id, repository_id, received_at) VALUES (?, ?, ?, ?, ?, ?)"
+    ).bind(deliveryId, event, action, installationId, repositoryId, now)
+  ];
+
+  if (event === "installation" && payload.installation) {
+    if (action === "deleted") {
+      statements.push(env.pm.prepare(
+        "DELETE FROM publisher_installations WHERE installation_id = ?"
+      ).bind(installationId));
+    } else {
+      const installationStatement = await publisherInstallationStatement(
+        env.pm,
+        payload.installation,
+        now
+      );
+      if (installationStatement) statements.push(installationStatement);
+      if (action === "suspend" && installationId) {
+        statements.push(env.pm.prepare(
+          "UPDATE publisher_installations SET suspended_at = ?, updated_at = ? WHERE installation_id = ?"
+        ).bind(now, now, installationId));
+      }
+      if (action === "unsuspend" && installationId) {
+        statements.push(env.pm.prepare(
+          "UPDATE publisher_installations SET suspended_at = NULL, updated_at = ? WHERE installation_id = ?"
+        ).bind(now, installationId));
+      }
+    }
+  }
+
+  if (event === "installation_repositories" && installationId) {
+    const installationStatement = await publisherInstallationStatement(
+      env.pm,
+      payload.installation,
+      now
+    );
+    if (installationStatement) statements.push(installationStatement);
+
+    for (const repository of Array.isArray(payload.repositories_added) ? payload.repositories_added : []) {
+      const statement = publisherRepositoryStatement(env.pm, installationId, repository, now);
+      if (statement) statements.push(statement);
+    }
+    for (const repository of Array.isArray(payload.repositories_removed) ? payload.repositories_removed : []) {
+      if (Number.isSafeInteger(Number(repository.id))) {
+        statements.push(env.pm.prepare(
+          "DELETE FROM publisher_repositories WHERE installation_id = ? AND repository_id = ?"
+        ).bind(installationId, Number(repository.id)));
+      }
+    }
+  }
+
+  if (event === "repository" && installationId && payload.repository) {
+    if (action === "deleted") {
+      statements.push(env.pm.prepare(
+        "DELETE FROM publisher_repositories WHERE installation_id = ? AND repository_id = ?"
+      ).bind(installationId, repositoryId));
+    } else {
+      const statement = publisherRepositoryStatement(
+        env.pm,
+        installationId,
+        payload.repository,
+        now
+      );
+      if (statement) statements.push(statement);
+    }
+  }
+
+  if (event === "push" && installationId && repositoryId) {
+    statements.push(env.pm.prepare(
+      "UPDATE publisher_repositories SET last_event_at = ?, last_event_type = 'push', " +
+      "pushed_at = COALESCE(?, pushed_at), updated_at = ? " +
+      "WHERE installation_id = ? AND repository_id = ?"
+    ).bind(
+      now,
+      payload.head_commit && payload.head_commit.timestamp || null,
+      now,
+      installationId,
+      repositoryId
+    ));
+  }
+
+  if (event === "release" && installationId && repositoryId) {
+    statements.push(env.pm.prepare(
+      "UPDATE publisher_repositories SET last_event_at = ?, last_event_type = 'release', " +
+      "latest_release_tag = CASE WHEN ? = 'published' THEN ? ELSE latest_release_tag END, " +
+      "updated_at = ? WHERE installation_id = ? AND repository_id = ?"
+    ).bind(
+      now,
+      action,
+      payload.release && payload.release.tag_name || null,
+      now,
+      installationId,
+      repositoryId
+    ));
+  }
+
+  await env.pm.batch(statements);
+  return json({ accepted: true }, 202, request, env);
+}
+
 async function authMe(request, env) {
   if (!env.pm) return json({ error: "Account database is not configured." }, 503, request, env);
   try {
@@ -470,6 +938,16 @@ export default {
           "Access-Control-Max-Age": "86400"
         }
       });
+    }
+
+    if (url.pathname === "/publisher/github/setup") {
+      if (request.method !== "GET") return json({ error: "Method not allowed." }, 405, request, env, { Allow: "GET" });
+      return publisherGithubSetup(request, env, url);
+    }
+
+    if (url.pathname === "/webhooks/github/publisher") {
+      if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, request, env, { Allow: "POST" });
+      return publisherGithubWebhook(request, env);
     }
 
     if (url.pathname.startsWith("/auth/")) {
