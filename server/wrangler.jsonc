@@ -9,6 +9,13 @@
     "APP_ORIGIN": "https://afternoon.devs.surf",
     "GITHUB_CLIENT_ID": "Iv23lijTc33LdtOLEHys"
   },
+  "secrets_store_secrets": [
+    {
+      "binding": "GITHUB_CLIENT_SECRET",
+      "store_id": "81eba4a0c7694abbac59a91fdae5f2e5",
+      "secret_name": "GITHUB_APP_CLIENT_SECRET"
+    }
+  ],
   "d1_databases": [
     {
       "binding": "pm",
