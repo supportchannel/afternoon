@@ -676,8 +676,6 @@ const packageFormat = computed(() => route.params.section === "packages" && ["cl
 const developFormat = computed(() => route.params.section === "develop" && ["classic", "ecmascript"].includes(route.params.page) ? route.params.page : "");
 const manualFormat = computed(() => packageFormat.value || developFormat.value);
 const isDevelopArea = computed(() => !!developFormat.value);
-const isManualIndex = computed(() => !!packageFormat.value);
-const isManualArticle = computed(() => !!developFormat.value);
 const specialPageList = computed(() => isDevelopArea.value
   ? developManuals[manualFormat.value].pages
   : packageFormat.value
