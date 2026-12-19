@@ -30,12 +30,12 @@ onMounted(async () => {
 <template>
   <div class="page-header" id="overview">
     <h1>Afternoon <small>JavaScript package registry</small></h1>
-    <p class="lead">Discover package metadata and resolve JavaScript entry files hosted by their publishers.</p>
+    <p class="lead">Discover, publish, and distribute JavaScript packages for the software you build.</p>
   </div>
 
   <section class="well well-large">
-    <h2>Find a package</h2>
-    <p>Search by package ID or publisher.</p>
+    <h2>Find a JavaScript package</h2>
+    <p>Search the registry by package ID or publisher. Packages can provide libraries, frameworks, SDKs, UI components, utilities, and more.</p>
     <form class="form-search package-search" @submit.prevent="search">
       <div class="input-append">
         <input v-model="query" class="span8 search-query" type="search" placeholder="publisher/package" aria-label="Search packages">
@@ -52,8 +52,8 @@ onMounted(async () => {
         <tbody>
           <tr><th>Package ID</th><td><code>publisher/package</code></td></tr>
           <tr><th>Metadata</th><td>Package name, publisher, versions, license, and source repository.</td></tr>
-          <tr><th>Entry file</th><td>A URL to a JavaScript file hosted outside Afternoon.</td></tr>
-          <tr><th>Package source</th><td>Remains with the publisher's chosen hosting provider.</td></tr>
+          <tr><th>Entry file</th><td>A publisher-hosted JavaScript entry point for the package and runtime it targets.</td></tr>
+          <tr><th>Package source</th><td>Remains with the publisher's chosen hosting provider; Afternoon stores its registry metadata and version references.</td></tr>
         </tbody>
       </table>
     </section>
