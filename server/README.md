@@ -45,6 +45,44 @@ For the Client Secret, create an account-level secret in Cloudflare Secrets Stor
 
 For local-only OAuth testing, a `GITHUB_CLIENT_SECRET` string binding is also supported. Keep local values in an ignored `.dev.vars` file.
 
+## GitHub Publisher App
+
+The Publisher GitHub App is separate from the GitHub App used for Afternoon account sign-in.
+
+Configure the Publisher App with:
+
+- Homepage URL: `https://afternoon.devs.surf/`
+- Redirect URI: leave empty; the Publisher App does not use user OAuth authorization.
+- Setup URL: `https://afternoon.devs.surf/api/publisher/github/setup`
+- Webhook URL: `https://afternoon.devs.surf/api/webhooks/github/publisher`
+- Installation target: Any account.
+- Request user authorization during installation: disabled.
+- Device Flow: disabled.
+- Repository permissions: Contents read-only; Metadata is the required baseline permission.
+- Webhook events: Push, Release, and Repository. Installation and installation-repositories lifecycle events are also handled by the GitHub App webhook endpoint.
+
+The setup endpoint requires an active Afternoon account session. After GitHub redirects the installer to the Setup URL, the Worker verifies the installation with an App JWT, creates an installation token, retrieves the repositories selected for that installation, and associates the installation with the signed-in Afternoon user.
+
+The webhook endpoint verifies `X-Hub-Signature-256` against the raw request body before processing an event. It de-duplicates deliveries by `X-GitHub-Delivery`, tracks installation and repository changes, and records push/release activity.
+
+### Publisher D1 migration and secrets
+
+Apply `0004_publisher.sql` after the account migration:
+
+```sh
+npm run db:migrate:remote
+```
+
+After creating the Publisher GitHub App, configure these Worker values:
+
+- `GITHUB_PUBLISHER_APP_ID`: the numeric App ID, as a non-secret variable.
+- `GITHUB_PUBLISHER_PRIVATE_KEY`: the downloaded GitHub App private key PEM, stored as a secret.
+- `GITHUB_PUBLISHER_WEBHOOK_SECRET`: a long random webhook secret, stored as a secret and entered in the GitHub App webhook settings.
+
+Do not reuse the account-login App's Client Secret or private key for Publisher. The Publisher flow uses its own App ID and private key to mint short-lived JWTs and installation access tokens. Keep the webhook secret separate as well.
+
+The setup and webhook handlers are implemented in the Worker, but GitHub installation access remains unavailable until the App is created, its credentials are configured, and the D1 migration is applied.
+
 ## Same-origin API
 
 The Pages site proxies `/api/*` to this Worker. This keeps OAuth callbacks and session cookies on `https://afternoon.devs.surf` instead of relying on third-party cookies between `pages.dev` and `workers.dev`.
