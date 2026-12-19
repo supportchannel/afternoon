@@ -11,7 +11,6 @@ import {
 const publisher = ref(null);
 const packages = ref([]);
 const pageState = ref("loading");
-const loadingMessage = ref("");
 const error = ref("");
 const success = ref("");
 const publishing = ref(false);
@@ -108,7 +107,14 @@ async function submitPublication() {
     let result;
     if (mode.value === "new") {
       result = await createPackage(payload);
-      packages.value = await getMyPackages();
+      packages.value = [{
+        id: result.package.id,
+        owner: result.package.owner,
+        name: result.package.name,
+        description: result.package.description,
+        repository_url: result.package.repository_url,
+        latest_version: result.version.version
+      }, ...packages.value];
       selectedPackageId.value = result.package.id;
       mode.value = "version";
       success.value = "Published " + result.package.owner + "/" + result.package.name + "@" + result.version.version + ".";
@@ -119,7 +125,6 @@ async function submitPublication() {
         payload
       );
       success.value = "Published " + result.package.owner + "/" + result.package.name + "@" + result.version.version + ".";
-      packages.value = await getMyPackages();
     }
     form.version = "";
     form.entry_url = "";
@@ -141,7 +146,7 @@ onMounted(loadPublisher);
   </div>
 
   <div v-if="pageState === 'loading'" class="alert">
-    {{ loadingMessage || "Checking your Afternoon account and Publisher connection…" }}
+    Checking your Afternoon account and Publisher connection…
   </div>
 
   <section v-else-if="pageState === 'signed-out'" class="well well-large">
