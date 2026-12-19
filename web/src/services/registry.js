@@ -72,6 +72,16 @@ export async function publishPackageVersion(owner, name, payload) {
   });
 }
 
+export async function deletePackage(owner, name) {
+  const path = `/v1/packages/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`;
+  return request(path, { method: "DELETE" });
+}
+
+export async function deletePackageVersion(owner, name, version) {
+  const path = `/v1/packages/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}`;
+  return request(path, { method: "DELETE" });
+}
+
 export function hasRegistryEndpoint() {
   return Boolean(apiBase);
 }
