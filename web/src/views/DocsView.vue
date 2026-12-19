@@ -570,13 +570,29 @@ const packageManuals = {
   classic: {
     label: "Classic Script",
     description: "Develop browser scripts with a deliberate global API and page-context execution.",
-    overview: [
-      p("Classic Script packages are loaded as ordinary browser scripts. They do not use top-level import or export declarations. Their public API is exposed through a deliberate global namespace or another browser-compatible integration."),
-      p("Choose this format when consumers are expected to include or execute a script and then access an API through the page's JavaScript environment."),
-      code("Minimal entry", '(function (global) {\n  "use strict";\n  global.myPackage = Object.freeze({ version: "1.0.0" });\n})(globalThis);'),
-      note("The current afternoon.load() method uses synchronous XHR and is experimental. Classic entries execute in the containing page context; they are not sandboxed.", "warning")
+    packagePages: [
+      {id:"overview",title:"Classic Script packages",summary:"Package-level guidance for the Classic Script format.",status:"stable",blocks:[
+        p("Classic Script packages are distributed as ordinary browser scripts. They do not use top-level import or export declarations. Their public API is exposed through a deliberate global namespace or another browser-compatible integration."),
+        p("This section covers how a Classic Script package is structured, identified, published, and consumed. Detailed script authoring rules, coding patterns, and implementation tips are documented separately under Develop."),
+        code("Minimal entry", '(function (global) {\\n  "use strict";\\n  global.myPackage = Object.freeze({ version: "1.0.0" });\\n})(globalThis);'),
+        note("The current afternoon.load() method uses synchronous XHR and is experimental. Classic entries execute in the containing page context; they are not sandboxed.", "warning")
+      ]},
+      {id:"package-structure",title:"Package structure",summary:"Organize a Classic Script package repository.",status:"stable",blocks:[
+        code("Example repository",'my-package/\\n├── src/\\n│   ├── index.js\\n│   └── (some file you need)\\n├── dist/\\n│   └── (package name).js\\n├── package.json\\n└── README.md'),
+        p("Afternoon does not require this repository layout. The published version references one final browser-ready entry URL. Source files and build output are managed by the package author."),
+        note("The current Registry stores one entry_url per version. It does not automatically bundle source files or select an entry from package.json fields.", "warning")
+      ]},
+      {id:"entry-publication",title:"Entry and publication",summary:"Choose the Classic Script entry submitted to the Registry.",status:"stable",blocks:[
+        list("Prepare the browser-ready Classic Script file.", "Make sure it does not contain top-level import or export declarations.", "Host the final file at a stable HTTPS URL.", "Submit that URL as the package version's entry URL.", "Publish changed entry bytes under a new semantic version."),
+        p("The Registry records the entry URL and verification metadata. It does not build the package or infer the output file from package.json.")
+      ]},
+      {id:"consumption",title:"Package consumption",summary:"Understand how consumers load a Classic Script package.",status:"stable",blocks:[
+        code("Consumer",'const result = afternoon.load("publisher/package@1.0.0");\\nconsole.log(window.myPackage);'),
+        p("Consumers load the selected entry through afternoon.load() and access the public API exposed by the script. The namespace name and API shape are defined by the package author."),
+        note("afternoon.load() is currently experimental because it uses synchronous XHR.", "warning")
+      ]}
     ],
-    pages: [
+    developPages: [
       {id:"overview",title:"DevelopaScript overview",summary:"The Classic Script package development handbook.",status:"stable",blocks:[p("This handbook covers the entry script, project structure, public global API, dependencies, runtime behavior, testing, and publication preparation."),list("Choose a distinctive public namespace.", "Write browser-compatible JavaScript without top-level import/export declarations.", "Keep implementation details inside a closure or factory.", "Test the exact built entry in a clean browser page.", "Publish a new version whenever the entry bytes change."),note("Classic Script describes the execution format, not the purpose or scale of a package.","info")]},
       {id:"structure",title:"Project structure",summary:"Organize source files and the published entry.",status:"stable",blocks:[code("Example repository",'my-package/\n├── src/\n│   ├── index.js\n│   └── (some file you need)\n├── dist/\n│   └── (package name).js\n├── package.json\n└── README.md'),p("Afternoon does not require this repository layout. The important file is the final browser-ready entry referenced by the published version's entry URL."),p("If your source is split across multiple files, combine or otherwise prepare the required code before publication. Afternoon does not currently bundle files or resolve script dependencies.") ]},
       {id:"entry-script",title:"Entry script",summary:"Write the exact script file that consumers will load.",status:"stable",blocks:[code("afternoon.js",'(function (global) {\n  "use strict";\n  function greet(name) { return "Hello, " + (name || "world") + "!"; }\n  global.myPackage = Object.freeze({ greet: greet });\n})(globalThis);'),p("The entry should initialize the public API predictably. Avoid doing expensive work merely because the script was evaluated; expose methods that consumers can call when needed."),note("Do not place top-level import or export declarations in a Classic Script entry. Those declarations require module parsing.","warning")]},
@@ -589,13 +605,28 @@ const packageManuals = {
   ecmascript: {
     label: "ECMAScript Modules (ESM)",
     description: "Develop packages with native module scope, imports, exports, and namespace bindings.",
-    overview: [
-      p("ECMAScript Module packages use native import and export declarations. afternoon.loadModule() returns the imported module namespace, which exposes the entry's exported bindings."),
-      p("Choose ESM when you want explicit exports, module scope, and native module syntax."),
-      code("Minimal entry", 'export function greet(name = "world") { return "Hello, " + name + "!"; }\nexport default greet;'),
-      note("The current Registry stores one entry_url per version. loadModule() imports that URL; it does not inspect package.json to choose a separate module entry.", "warning")
+    packagePages: [
+      {id:"overview",title:"ECMAScript Module packages",summary:"Package-level guidance for the ECMAScript Module format.",status:"stable",blocks:[
+        p("ECMAScript Module packages use native import and export declarations. afternoon.loadModule() returns the imported module namespace, which exposes the entry's exported bindings."),
+        p("This section covers package structure, entry publication, and package consumption. Detailed module authoring rules, export design, imports, and implementation tips are documented separately under Develop."),
+        code("Minimal entry", 'export function greet(name = "world") { return "Hello, " + name + "!"; }\\nexport default greet;'),
+        note("The current Registry stores one entry_url per version. loadModule() imports that URL; it does not inspect package.json to choose a separate module entry.", "warning")
+      ]},
+      {id:"package-structure",title:"Package structure",summary:"Organize an ECMAScript Module package repository.",status:"stable",blocks:[
+        code("Example repository",'my-package/\\n├── src/\\n│   ├── index.js\\n│   └── (some file you need)\\n├── dist/\\n│   └── (package name).js\\n├── package.json\\n└── README.md'),
+        p("Afternoon does not require this repository layout. The published version references one explicit module entry URL. Source organization and build output are managed by the package author."),
+        note("The Publisher does not automatically select an entry using package.json fields such as main, module, or exports.", "warning")
+      ]},
+      {id:"entry-publication",title:"Entry and publication",summary:"Choose the ESM entry submitted to the Registry.",status:"stable",blocks:[
+        list("Prepare the final ES module entry.", "Ensure the entry exposes the intended public exports.", "Check the import behavior supported by the current Loader.", "Host the final file at a stable HTTPS URL.", "Submit that URL as the package version's entry URL.", "Publish changed entry bytes under a new semantic version."),
+        p("The Registry records one entry URL per version. It does not build the package or infer the module entry from package.json.")
+      ]},
+      {id:"consumption",title:"Package consumption",summary:"Understand how consumers import an ESM package.",status:"stable",blocks:[
+        code("Consumer",'const module = await afternoon.loadModule("publisher/package@1.0.0");\\nmodule.default;\\nmodule.someExport;'),
+        p("Consumers receive the module namespace object. Its properties correspond to the named and default exports provided by the published entry.")
+      ]}
     ],
-    pages: [
+    developPages: [
       {id:"overview",title:"DevelopaScript overview",summary:"The ECMAScript Module package development handbook.",status:"stable",blocks:[p("This handbook covers module structure, entry selection, exports, imports, dependencies, runtime compatibility, testing, and publication preparation."),list("Choose the exact module entry consumers will load.", "Define intentional named and default exports.", "Keep internal implementation separate from the public entry.", "Check all import specifiers against the current loader's behavior.", "Test the published entry through afternoon.loadModule()."),note("Classic Scripts and ES modules are both JavaScript. Their parsing, scope, dependency loading, and API exposure differ.","info")]},
       {id:"structure",title:"Module structure and entry point",summary:"Organize modules around a clear public entry.",status:"stable",blocks:[code("Example repository",'my-package/\n├── src/\n│   ├── index.js\n│   └── (some file you need)\n├── dist/\n│   └── (package name).js\n├── package.json\n└── README.md'),code("Entry module",'export { createClient } from "./client.js";\nexport { VERSION } from "./constants.js";'),p("This is a source organization convention, not an automatic Afternoon resolution rule. The published version points to one explicit entry URL; package.json fields such as main, module, and exports are not automatically selected.")]},
       {id:"exports",title:"Named and default exports",summary:"Design the public module namespace.",status:"stable",blocks:[code("Named exports",'export function createClient(options = {}) {\n  return { name: options.name || "Afternoon" };\n}\nexport const VERSION = "1.0.0";'),code("Default export",'export default function createClient() { return { ready: true }; }'),code("Consumer",'const pkg = await afternoon.loadModule("publisher/package@1.0.0");\nconst client = pkg.createClient();\nconst primary = pkg.default;'),p("Named exports and the default export become properties of the returned module namespace. Document which bindings form the supported public API.")]},
@@ -630,10 +661,11 @@ const resolvedRoute = computed(() => {
 });
 const isPackageChooser = computed(() => route.params.section === "packages" && !route.params.page);
 const manualFormat = computed(() => route.params.section === "packages" && ["classic", "ecmascript"].includes(route.params.page) ? route.params.page : "");
-const isManualIndex = computed(() => !!manualFormat.value && route.params.subsection !== "developascript");
-const isManualArticle = computed(() => !!manualFormat.value && route.params.subsection === "developascript");
+const isManualDevelop = computed(() => !!manualFormat.value && ["develop", "developascript"].includes(route.params.subsection));
+const isManualIndex = computed(() => !!manualFormat.value && !isManualDevelop.value);
+const isManualArticle = computed(() => isManualDevelop.value);
 const isSpecification = computed(() => route.params.section === "packages" && route.params.page === "specification");
-const specialPageList = computed(() => isManualArticle.value ? packageManuals[manualFormat.value].pages : (isSpecification.value ? packageSpecifications : []));
+const specialPageList = computed(() => isManualDevelop.value ? packageManuals[manualFormat.value].developPages : (manualFormat.value ? packageManuals[manualFormat.value].packagePages : (isSpecification.value ? packageSpecifications : [])));
 const specialCurrentPage = computed(() => specialPageList.value.find(page => page.id === (isSpecification.value ? (route.params.subsection || route.params.article || "identity") : (route.params.article || "overview"))) || specialPageList.value[0]);
 const currentSection = computed(() => sections.find(section => section.id === resolvedRoute.value.section) || sections[0]);
 const currentPage = computed(() => currentSection.value.pages.find(page => page.id === resolvedRoute.value.page) || currentSection.value.pages[0]);
@@ -646,7 +678,7 @@ const specialPrevious = computed(() => specialIndex.value > 0 ? specialPageList.
 const specialNext = computed(() => specialIndex.value >= 0 && specialIndex.value < specialPageList.value.length - 1 ? specialPageList.value[specialIndex.value + 1] : null);
 function pageTo(page) { return `/docs/${page.sectionId}/${page.id}`; }
 function specialPageTo(page) {
-  return isSpecification.value ? `/docs/packages/specification/${page.id}` : `/docs/packages/${manualFormat.value}/developascript/${page.id}`;
+  return isSpecification.value ? `/docs/packages/specification/${page.id}` : isManualDevelop.value ? `/docs/packages/${manualFormat.value}/develop/${page.id}` : `/docs/packages/${manualFormat.value}/${page.id}`;
 }
 
 function statusLabel(status) {
@@ -690,17 +722,13 @@ function statusLabel(status) {
   </div>
 
   <template v-else-if="manualFormat">
-    <div class="docs-breadcrumb"><RouterLink to="/docs/overview">Documentation</RouterLink><span class="divider">/</span><RouterLink to="/docs/packages">Packages</RouterLink><span class="divider">/</span><RouterLink :to="`/docs/packages/${manualFormat}`">{{ packageManuals[manualFormat].label }}</RouterLink><span class="divider">/</span><span class="current">{{ isManualArticle ? specialCurrentPage.title : "Overview" }}</span></div>
+    <div class="docs-breadcrumb"><RouterLink to="/docs/overview">Documentation</RouterLink><span class="divider">/</span><RouterLink to="/docs/packages">Packages</RouterLink><span class="divider">/</span><RouterLink :to="`/docs/packages/${manualFormat}`">{{ packageManuals[manualFormat].label }}</RouterLink><span class="divider">/</span><span class="current">{{ specialCurrentPage.title }}</span></div>
     <div class="row-fluid docs-layout">
-      <aside class="span3 docs-sidebar"><div class="well well-small"><strong class="docs-sidebar-title">{{ packageManuals[manualFormat].label }}</strong><ul class="nav nav-list"><li :class="{ active: isManualIndex }"><RouterLink :to="`/docs/packages/${manualFormat}`">Overview</RouterLink></li><li class="nav-header">DevelopaScript</li><li v-for="page in packageManuals[manualFormat].pages" :key="page.id" :class="{ active: isManualArticle && page.id === specialCurrentPage.id }"><RouterLink :to="`/docs/packages/${manualFormat}/developascript/${page.id}`">{{ page.title }}</RouterLink></li></ul></div><div class="docs-sidebar-groups"><div class="docs-sidebar-group"><RouterLink to="/docs/packages">Package formats</RouterLink><small>Choose</small></div><div class="docs-sidebar-group"><RouterLink to="/docs/packages/specification">Specification</RouterLink><small>Shared rules</small></div><div class="docs-sidebar-group"><RouterLink :to="`/docs/packages/${manualFormat === 'classic' ? 'ecmascript' : 'classic'}`">Switch format</RouterLink><small>{{ manualFormat === "classic" ? "ESM" : "Classic" }}</small></div></div></aside>
+      <aside class="span3 docs-sidebar"><div class="well well-small"><strong class="docs-sidebar-title">{{ packageManuals[manualFormat].label }}</strong><ul class="nav nav-list"><li :class="{ active: isManualIndex && page.id === specialCurrentPage.id }" v-for="page in packageManuals[manualFormat].packagePages" :key="page.id"><RouterLink :to="`/docs/packages/${manualFormat}/${page.id}`">{{ page.title }}</RouterLink></li><li class="nav-header">Develop</li><li v-for="page in packageManuals[manualFormat].developPages" :key="page.id" :class="{ active: isManualArticle && page.id === specialCurrentPage.id }"><RouterLink :to="`/docs/packages/${manualFormat}/develop/${page.id}`">{{ page.title }}</RouterLink></li></ul></div><div class="docs-sidebar-groups"><div class="docs-sidebar-group"><RouterLink to="/docs/packages">Package formats</RouterLink><small>Choose</small></div><div class="docs-sidebar-group"><RouterLink to="/docs/packages/specification">Specification</RouterLink><small>Shared rules</small></div><div class="docs-sidebar-group"><RouterLink :to="`/docs/packages/${manualFormat === 'classic' ? 'ecmascript' : 'classic'}`">Switch format</RouterLink><small>{{ manualFormat === "classic" ? "ESM" : "Classic" }}</small></div></div></aside>
       <main class="span9 docs-main">
         <article class="docs-article">
-          <div class="docs-article-heading"><div><h2>{{ isManualArticle ? specialCurrentPage.title : packageManuals[manualFormat].label }}</h2><p class="muted">{{ isManualArticle ? specialCurrentPage.summary : packageManuals[manualFormat].description }}</p></div><span class="label label-success">Stable</span></div>
-          <template v-if="isManualIndex"><div v-for="(block,index) in packageManuals[manualFormat].overview" :key="index" class="docs-block"><p v-if="block.type==='paragraph'">{{ block.text }}</p><div v-else-if="block.type==='note'" class="alert" :class="`alert-${block.tone}`">{{ block.text }}</div><div v-else-if="block.type==='code'" class="docs-code-block"><div class="docs-code-label">{{ block.label }}</div><pre><code>{{ block.text }}</code></pre></div><ul v-else-if="block.type==='list'"><li v-for="item in block.items" :key="item">{{ item }}</li></ul></div><div class="well well-small">
-            <h3>DevelopaScript</h3>
-            <p>Detailed instructions for structuring, writing, testing, and preparing this package format for publication.</p>
-            <RouterLink class="btn" :to="`/docs/packages/${manualFormat}/developascript/overview`">Open DevelopaScript</RouterLink>
-          </div></template>
+          <div class="docs-article-heading"><div><h2>{{ specialCurrentPage.title }}</h2><p class="muted">{{ specialCurrentPage.summary }}</p></div><span class="label label-success">Stable</span></div>
+          <template v-if="isManualIndex"><div v-for="(block,index) in specialCurrentPage.blocks" :key="index" class="docs-block"><h3 v-if="block.type==='heading'">{{ block.text }}</h3><p v-else-if="block.type==='paragraph'">{{ block.text }}</p><div v-else-if="block.type==='note'" class="alert" :class="`alert-${block.tone}`">{{ block.text }}</div><div v-else-if="block.type==='code'" class="docs-code-block"><div class="docs-code-label">{{ block.label }}</div><pre><code>{{ block.text }}</code></pre></div><ul v-else-if="block.type==='list'"><li v-for="item in block.items" :key="item">{{ item }}</li></ul><table v-else-if="block.type==='table'" class="table table-striped table-bordered docs-reference-table"><thead><tr><th v-for="header in block.headers" :key="header">{{ header }}</th></tr></thead><tbody><tr v-for="(row,i) in block.rows" :key="i"><td v-for="(cell,j) in row" :key="j">{{ cell }}</td></tr></tbody></table></div><div class="well well-small"><h3>Develop</h3><p>Script authoring rules, coding patterns, runtime behavior, testing methods, and implementation tips.</p><RouterLink class="btn" :to="`/docs/packages/${manualFormat}/develop/overview`">Open Develop</RouterLink></div></template>
           <template v-else><div v-for="(block,index) in specialCurrentPage.blocks" :key="index" class="docs-block"><h3 v-if="block.type==='heading'">{{ block.text }}</h3><p v-else-if="block.type==='paragraph'">{{ block.text }}</p><div v-else-if="block.type==='note'" class="alert" :class="`alert-${block.tone}`">{{ block.text }}</div><div v-else-if="block.type==='code'" class="docs-code-block"><div class="docs-code-label">{{ block.label }}</div><pre><code>{{ block.text }}</code></pre></div><ul v-else-if="block.type==='list'"><li v-for="item in block.items" :key="item">{{ item }}</li></ul><table v-else-if="block.type==='table'" class="table table-striped table-bordered docs-reference-table"><thead><tr><th v-for="header in block.headers" :key="header">{{ header }}</th></tr></thead><tbody><tr v-for="(row,i) in block.rows" :key="i"><td v-for="(cell,j) in row" :key="j">{{ cell }}</td></tr></tbody></table></div><nav class="docs-pager"><RouterLink v-if="specialPrevious" class="docs-pager-item previous" :to="specialPageTo(specialPrevious)"><small>Previous</small><strong>← {{ specialPrevious.title }}</strong></RouterLink><span v-else></span><RouterLink v-if="specialNext" class="docs-pager-item next" :to="specialPageTo(specialNext)"><small>Next</small><strong>{{ specialNext.title }} →</strong></RouterLink></nav></template>
         </article>
       </main>
