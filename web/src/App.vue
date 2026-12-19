@@ -69,6 +69,7 @@ const secondaryItems = computed(() => {
       { label: "Overview", to: "/docs", active: activeDocsSection.value === "overview" },
       { label: "Browser usage", to: "/docs/browser", active: activeDocsSection.value === "browser" },
       { label: "Package model", to: "/docs/packages", active: activeDocsSection.value === "packages" },
+      { label: "Publishing", to: "/docs/publishing", active: activeDocsSection.value === "publishing" },
       { label: "Deployment", to: "/docs/deployment", active: activeDocsSection.value === "deployment" }
     ];
   }
