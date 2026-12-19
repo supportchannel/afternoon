@@ -1008,7 +1008,9 @@ async function publisherSignPackageVersion(env, details) {
   try {
     response = await fetch(details.entryUrl, {
       method: "GET",
-      redirect: "error",
+      // "manual" is supported by all Workers compatibility dates. Redirects
+      // are rejected below without ever requesting the redirect destination.
+      redirect: "manual",
       cache: "no-store",
       headers: { Accept: "text/javascript, application/javascript, */*;q=0.8" },
       signal: controller.signal
