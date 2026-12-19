@@ -109,16 +109,20 @@ const sections = [
         id: "package-types", title: "Package types and use cases", status: "stable",
         summary: "Afternoon is for general-purpose JavaScript packages, not one category of tooling.",
         blocks: [
-          p("Afternoon does not classify or restrict packages by their purpose. A package may be a reusable library, framework, UI component, design-system module, SDK, API client, adapter, data-processing module, browser integration, developer tool, or another kind of JavaScript software."),
+          p("Afternoon does not classify or restrict packages by their purpose. A package can provide an entire interface, a component system, an animation engine, motion effects, transitions, visualizations, interactive experiences, a theme, a design system, a framework, an SDK, an API client, an adapter, data-processing logic, developer tooling, or any other reusable JavaScript software. The Registry is not limited to console utilities, logging, or backend helpers."),
           table(["Package category", "Example purpose"], [
-            ["Libraries and frameworks", "Reusable functionality or application foundations."],
-            ["UI and frontend", "Components, widgets, state helpers, routing, and browser integrations."],
+            ["Interfaces and UI systems", "Complete interfaces, component libraries, widgets, navigation systems, and interactive controls."],
+            ["Animation and motion", "Animation engines, transitions, timelines, motion effects, and interactive visual behavior."],
+            ["Visuals and graphics", "Canvas rendering, data visualization, charts, visual effects, and creative coding tools."],
+            ["Themes and design systems", "Tokens, typography systems, themes, reusable styles, and design-system integrations."],
+            ["Libraries and frameworks", "Reusable functionality, application foundations, and developer-facing frameworks."],
             ["SDKs and API clients", "Connect JavaScript applications to external services."],
             ["Utilities and data", "Formatting, parsing, validation, data transformation, and shared helpers."],
             ["Developer tooling", "Build helpers, code generators, testing utilities, and development integrations."],
             ["Application modules", "Reusable features and domain-specific application logic."]
           ]),
-          p("These are examples, not official package classes or a required taxonomy. Publishers choose the purpose, interface, and supported runtime environments of their own packages."),
+          p("These are examples, not official package classes or a required taxonomy. Publishers choose the purpose, interface, behavior, dependencies, and supported runtime environments of their own packages. A package may define a UI, draw or animate visual content, add interactions to an application, or provide a low-level library used by other packages."),
+          p("A JavaScript package can also reference companion resources such as stylesheets, images, fonts, or other files hosted by its publisher. The current Afternoon version record verifies one JavaScript entry URL; it is not yet a general multi-file asset bundle or npm-compatible installation format."),
           note("Package purpose is broad, while loader compatibility is specific. The current built-in Loader targets browser-compatible classic scripts and ES modules; this does not mean the Registry is limited to browser UI, console, utility, or logging packages.", "info")
         ]
       },
