@@ -21,6 +21,9 @@ const notice = computed(() => {
   if (route.query.error) {
     return "GitHub sign-in could not be completed. Please try again.";
   }
+  if (route.query.publisher === "connected" && authStatus.value === "authenticated") {
+    return "GitHub Publisher is connected. You can select its repositories from the Publish page.";
+  }
   if (route.query.status === "signed_in" && authStatus.value === "authenticated") {
     return "You are signed in to Afternoon.";
   }
@@ -113,7 +116,8 @@ function createdDate(timestamp) {
 
     <aside class="span4">
       <h3>Publisher</h3>
-      <p>Publisher namespaces and package management will be available here as those features are implemented.</p>
+      <p>Your package namespace is <code>{{ currentUser.github_login }}</code>. Connect repositories and publish packages from the Publish application.</p>
+      <RouterLink class="btn" to="/publish">Open Publish</RouterLink>
     </aside>
   </div>
 </template>
