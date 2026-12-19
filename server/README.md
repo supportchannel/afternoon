@@ -47,6 +47,8 @@ For local-only OAuth testing, a `GITHUB_CLIENT_SECRET` string binding is also su
 
 ## GitHub Publisher App
 
+The authenticated installation flow starts at `GET /publisher/github/install`. It creates a short-lived, single-use state value tied to the current Afternoon user and redirects to GitHub's installation URL. GitHub returns that state to the Setup URL; the Worker consumes it before linking the installation. Do not send users directly to the GitHub installation URL if the installation needs to be associated with an Afternoon account.
+
 The Publisher GitHub App is separate from the GitHub App used for Afternoon account sign-in.
 
 Configure the Publisher App with:
@@ -61,7 +63,7 @@ Configure the Publisher App with:
 - Repository permissions: Contents read-only; Metadata is the required baseline permission.
 - Webhook events: Push, Release, and Repository. Installation and installation-repositories lifecycle events are also handled by the GitHub App webhook endpoint.
 
-The setup endpoint requires an active Afternoon account session. After GitHub redirects the installer to the Setup URL, the Worker verifies the installation with an App JWT, creates an installation token, retrieves the repositories selected for that installation, and associates the installation with the signed-in Afternoon user.
+The installation-start endpoint requires an active Afternoon account session. The setup endpoint also requires that session and a matching, unexpired, single-use state value. After GitHub redirects the installer to the Setup URL, the Worker verifies the installation with an App JWT, creates an installation token, retrieves the repositories selected for that installation, and associates the installation with the signed-in Afternoon user.
 
 The webhook endpoint verifies `X-Hub-Signature-256` against the raw request body before processing an event. It de-duplicates deliveries by `X-GitHub-Delivery`, tracks installation and repository changes, and records push/release activity.
 
@@ -76,6 +78,7 @@ npm run db:migrate:remote
 After creating the Publisher GitHub App, configure these Worker values:
 
 - `GITHUB_PUBLISHER_APP_ID`: the numeric App ID, as a non-secret variable.
+- `GITHUB_PUBLISHER_APP_SLUG`: the GitHub App URL slug (normally `afternoon-publisher`), as a non-secret variable.
 - `GITHUB_PUBLISHER_PRIVATE_KEY`: the downloaded GitHub App private key PEM, stored as a secret.
 - `GITHUB_PUBLISHER_WEBHOOK_SECRET`: a long random webhook secret, stored as a secret and entered in the GitHub App webhook settings.
 
