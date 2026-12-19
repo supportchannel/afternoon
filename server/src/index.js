@@ -128,6 +128,7 @@ async function checkDatabase(db) {
     await db.prepare("SELECT id FROM sessions LIMIT 0").all();
     await db.prepare("SELECT state_hash FROM oauth_transactions LIMIT 0").all();
     await db.prepare("SELECT installation_id FROM publisher_installations LIMIT 0").all();
+    await db.prepare("SELECT state_hash FROM publisher_installation_states LIMIT 0").all();
     await db.prepare("SELECT repository_id FROM publisher_repositories LIMIT 0").all();
     await db.prepare("SELECT delivery_id FROM publisher_webhook_deliveries LIMIT 0").all();
     return "ready";
@@ -514,9 +515,15 @@ async function publisherGithubApi(path, token, method = "GET", body = null) {
   return data;
 }
 
+function publisherPositiveId(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const numeric = Number(value);
+  return Number.isSafeInteger(numeric) && numeric > 0 ? numeric : null;
+}
+
 async function publisherInstallationStatement(db, installation, now, userId = null, linkUser = false) {
-  if (!installation || !Number.isSafeInteger(Number(installation.id)) ||
-      !installation.account || !Number.isSafeInteger(Number(installation.account.id)) ||
+  if (!installation || !publisherPositiveId(installation.id) ||
+      !installation.account || !publisherPositiveId(installation.account.id) ||
       !installation.account.login) return null;
 
   const suspendedAt = installation.suspended_at
@@ -555,7 +562,7 @@ async function publisherInstallationStatement(db, installation, now, userId = nu
 }
 
 function publisherRepositoryStatement(db, installationId, repository, now) {
-  if (!repository || !Number.isSafeInteger(Number(repository.id)) || !repository.full_name) return null;
+  if (!repository || !publisherPositiveId(repository.id) || !repository.full_name) return null;
   const sql =
     "INSERT INTO publisher_repositories " +
     "(repository_id, installation_id, owner_login, full_name, is_private, default_branch, is_archived, pushed_at, created_at, updated_at) " +
@@ -578,16 +585,53 @@ function publisherRepositoryStatement(db, installationId, repository, now) {
   );
 }
 
+async function publisherGithubInstall(request, env) {
+  if (!env.pm || await checkDatabase(env.pm) !== "ready") {
+    return json({ error: "Publisher database migration is not applied." }, 503, request, env);
+  }
+
+  let session;
+  try {
+    session = await currentSession(request, env.pm);
+  } catch {
+    return json({ error: "Afternoon account session could not be verified." }, 503, request, env);
+  }
+  if (!session) {
+    return json({ error: "Sign in to Afternoon before installing GitHub Publisher." }, 401, request, env);
+  }
+
+  const slug = String(env.GITHUB_PUBLISHER_APP_SLUG || "").trim();
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/.test(slug)) {
+    return json({ error: "GitHub Publisher App slug is not configured." }, 503, request, env);
+  }
+
+  const state = randomToken(32);
+  const now = Math.floor(Date.now() / 1000);
+  const expiresAt = now + OAUTH_TTL;
+  await env.pm.prepare(
+    "DELETE FROM publisher_installation_states WHERE expires_at <= ?"
+  ).bind(now).run();
+  await env.pm.prepare(
+    "INSERT INTO publisher_installation_states (state_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)"
+  ).bind(await sha256(state), session.id, expiresAt, now).run();
+
+  const installUrl = new URL("https://github.com/apps/" + slug + "/installations/new");
+  installUrl.searchParams.set("state", state);
+  return new Response(null, {
+    status: 302,
+    headers: { Location: installUrl.toString(), "Cache-Control": "no-store" }
+  });
+}
+
 async function publisherGithubSetup(request, env, url) {
   if (!env.pm || await checkDatabase(env.pm) !== "ready") {
     return json({ error: "Publisher database migration is not applied." }, 503, request, env);
   }
 
-  const rawInstallationId = url.searchParams.get("installation_id") || "";
-  if (!/^\d+$/.test(rawInstallationId) || !Number.isSafeInteger(Number(rawInstallationId))) {
+  const installationId = publisherPositiveId(url.searchParams.get("installation_id"));
+  if (!installationId) {
     return json({ error: "A valid GitHub installation_id is required." }, 400, request, env);
   }
-  const installationId = Number(rawInstallationId);
 
   let session;
   try {
@@ -600,6 +644,18 @@ async function publisherGithubSetup(request, env, url) {
       error: "Sign in to Afternoon before connecting a GitHub installation.",
       installation_id: installationId
     }, 401, request, env);
+  }
+
+  const state = url.searchParams.get("state") || "";
+  if (state.length < 32 || state.length > 256) {
+    return json({ error: "A valid installation state is required. Start the installation from Afternoon." }, 403, request, env);
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const pendingSetup = await env.pm.prepare(
+    "DELETE FROM publisher_installation_states WHERE state_hash = ? AND expires_at > ? RETURNING user_id"
+  ).bind(await sha256(state), now).first();
+  if (!pendingSetup || pendingSetup.user_id !== session.id) {
+    return json({ error: "Installation state is invalid, expired, or belongs to another Afternoon account." }, 403, request, env);
   }
 
   try {
@@ -717,12 +773,12 @@ async function publisherGithubWebhook(request, env) {
   }
 
   const declaredLength = Number(request.headers.get("Content-Length") || 0);
-  if (declaredLength > 5 * 1024 * 1024) {
+  if (declaredLength > 25 * 1024 * 1024) {
     return json({ error: "Webhook payload is too large." }, 413, request, env);
   }
 
   const rawBody = await request.text();
-  if (new TextEncoder().encode(rawBody).length > 5 * 1024 * 1024) {
+  if (new TextEncoder().encode(rawBody).length > 25 * 1024 * 1024) {
     return json({ error: "Webhook payload is too large." }, 413, request, env);
   }
 
@@ -756,12 +812,8 @@ async function publisherGithubWebhook(request, env) {
 
   const now = Math.floor(Date.now() / 1000);
   const action = typeof payload.action === "string" ? payload.action : null;
-  const installationId = Number.isSafeInteger(Number(payload.installation && payload.installation.id))
-    ? Number(payload.installation.id)
-    : null;
-  const repositoryId = Number.isSafeInteger(Number(payload.repository && payload.repository.id))
-    ? Number(payload.repository.id)
-    : null;
+  const installationId = publisherPositiveId(payload.installation && payload.installation.id);
+  const repositoryId = publisherPositiveId(payload.repository && payload.repository.id);
 
   const statements = [
     env.pm.prepare(
@@ -808,7 +860,7 @@ async function publisherGithubWebhook(request, env) {
       if (statement) statements.push(statement);
     }
     for (const repository of Array.isArray(payload.repositories_removed) ? payload.repositories_removed : []) {
-      if (Number.isSafeInteger(Number(repository.id))) {
+      if (publisherPositiveId(repository.id)) {
         statements.push(env.pm.prepare(
           "DELETE FROM publisher_repositories WHERE installation_id = ? AND repository_id = ?"
         ).bind(installationId, Number(repository.id)));
@@ -938,6 +990,11 @@ export default {
           "Access-Control-Max-Age": "86400"
         }
       });
+    }
+
+    if (url.pathname === "/publisher/github/install") {
+      if (request.method !== "GET") return json({ error: "Method not allowed." }, 405, request, env, { Allow: "GET" });
+      return publisherGithubInstall(request, env);
     }
 
     if (url.pathname === "/publisher/github/setup") {
