@@ -1,9 +1,12 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import { authStatus, currentUser, refreshCurrentUser } from "../services/auth";
 import {
   createPackage,
+  deletePackage,
+  deletePackageVersion,
   getMyPackages,
+  getPackage,
   getPublisherStatus,
   publishPackageVersion
 } from "../services/registry";
@@ -16,6 +19,12 @@ const success = ref("");
 const publishing = ref(false);
 const mode = ref("new");
 const selectedPackageId = ref("");
+const packageVersions = ref([]);
+const packageVersionsError = ref("");
+const loadingVersions = ref(false);
+const deletingPackage = ref(false);
+const deletingVersion = ref("");
+
 
 const form = reactive({
   name: "",
@@ -47,6 +56,89 @@ const selectedPackage = computed(() =>
 );
 
 const publisherNamespace = computed(() => currentUser.value?.github_login || "");
+
+async function loadSelectedPackageVersions() {
+  const item = selectedPackage.value;
+  const requestedId = selectedPackageId.value;
+  packageVersions.value = [];
+  packageVersionsError.value = "";
+  if (!item) {
+    loadingVersions.value = false;
+    return;
+  }
+
+  loadingVersions.value = true;
+  try {
+    const detail = await getPackage(item.owner, item.name);
+    if (selectedPackageId.value === requestedId) {
+      packageVersions.value = Array.isArray(detail.versions) ? detail.versions : [];
+    }
+  } catch (cause) {
+    if (selectedPackageId.value === requestedId) {
+      packageVersionsError.value = cause.message || "Could not load package versions.";
+    }
+  } finally {
+    if (selectedPackageId.value === requestedId) loadingVersions.value = false;
+  }
+}
+
+watch(selectedPackageId, loadSelectedPackageVersions);
+
+async function removeOwnedPackage() {
+  const item = selectedPackage.value;
+  if (!item || deletingPackage.value) return;
+  const confirmed = window.confirm(
+    "Delete " + item.owner + "/" + item.name +
+    " from the Afternoon registry? All published versions will be removed. " +
+    "The GitHub repository and its files will not be changed."
+  );
+  if (!confirmed) return;
+
+  error.value = "";
+  success.value = "";
+  deletingPackage.value = true;
+  try {
+    await deletePackage(item.owner, item.name);
+    packages.value = packages.value.filter((entry) => entry.id !== item.id);
+    packageVersions.value = [];
+    selectedPackageId.value = packages.value[0]?.id || "";
+    if (!packages.value.length) mode.value = "new";
+    success.value = "Deleted " + item.owner + "/" + item.name + " from Afternoon.";
+  } catch (cause) {
+    error.value = cause.message || "The package could not be deleted.";
+  } finally {
+    deletingPackage.value = false;
+  }
+}
+
+async function removeOwnedVersion(item) {
+  const pkg = selectedPackage.value;
+  if (!pkg || packageVersions.value.length <= 1 || deletingVersion.value) return;
+  const confirmed = window.confirm(
+    "Delete version " + pkg.owner + "/" + pkg.name + "@" + item.version + "?"
+  );
+  if (!confirmed) return;
+
+  error.value = "";
+  success.value = "";
+  deletingVersion.value = item.version;
+  try {
+    await deletePackageVersion(pkg.owner, pkg.name, item.version);
+    packageVersions.value = packageVersions.value.filter(
+      (version) => version.version !== item.version
+    );
+    const latestVersion = packageVersions.value[0]?.version || null;
+    packages.value = packages.value.map((entry) =>
+      entry.id === pkg.id ? { ...entry, latest_version: latestVersion } : entry
+    );
+    success.value = "Deleted " + pkg.owner + "/" + pkg.name + "@" + item.version + ".";
+  } catch (cause) {
+    error.value = cause.message || "The package version could not be deleted.";
+  } finally {
+    deletingVersion.value = "";
+  }
+}
+
 
 async function loadPublisher() {
   error.value = "";
@@ -131,6 +223,13 @@ async function submitPublication() {
       );
       success.value = "Published " + result.package.owner + "/" + result.package.name + "@" + result.version.version + ".";
     }
+    if (mode.value === "version" && selectedPackage.value) {
+      const packageId = selectedPackage.value.id;
+      packages.value = packages.value.map((item) =>
+        item.id === packageId ? { ...item, latest_version: result.version.version } : item
+      );
+    }
+    await loadSelectedPackageVersions();
     form.version = "";
     form.entry_url = "";
     form.integrity = "";
@@ -317,6 +416,58 @@ onMounted(loadPublisher);
     <section v-else class="alert alert-info">
       <strong>No repository is available for publishing.</strong>
       <p>Install Afternoon Publisher on at least one source repository, then return here.</p>
+    </section>
+
+    <section id="my-packages" class="well">
+      <h2>My packages</h2>
+      <p>Manage packages and versions published under your namespace.</p>
+
+      <div v-if="packages.length">
+        <div class="control-group">
+          <label class="control-label" for="managed-package">Package</label>
+          <div class="controls">
+            <select id="managed-package" v-model="selectedPackageId" class="input-xlarge">
+              <option v-for="item in packages" :key="item.id" :value="item.id">
+                {{ item.owner }}/{{ item.name }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div v-if="selectedPackage">
+          <p class="muted">
+            Source: {{ selectedPackage.repository_url || "No repository linked" }}
+          </p>
+          <h3>Published versions</h3>
+          <p v-if="loadingVersions" class="muted">Loading versions…</p>
+          <p v-else-if="packageVersionsError" class="text-error">{{ packageVersionsError }}</p>
+          <p v-else-if="!packageVersions.length" class="muted">No published versions were found.</p>
+          <ul v-else class="unstyled">
+            <li v-for="item in packageVersions" :key="item.version" class="clearfix">
+              <code>{{ item.version }}</code>
+              <button
+                class="btn btn-mini btn-danger pull-right"
+                type="button"
+                :disabled="packageVersions.length <= 1 || deletingVersion === item.version || deletingPackage"
+                @click="removeOwnedVersion(item)"
+              >
+                {{ deletingVersion === item.version ? "Deleting…" : "Delete version" }}
+              </button>
+            </li>
+          </ul>
+          <p class="help-block">A package must retain at least one version. Delete the whole package to remove its final version.</p>
+          <button
+            class="btn btn-danger"
+            type="button"
+            :disabled="deletingPackage || Boolean(deletingVersion)"
+            @click="removeOwnedPackage"
+          >
+            {{ deletingPackage ? "Deleting package…" : "Delete package" }}
+          </button>
+        </div>
+      </div>
+      <p v-else class="muted">You have not published any packages yet.</p>
+      <p class="help-block">Deleting a package removes its Afternoon registry record and version metadata. It does not delete the source repository or files on GitHub.</p>
     </section>
   </template>
 </template>
