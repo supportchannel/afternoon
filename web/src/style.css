@@ -12,12 +12,12 @@ body {
 
 html {
   scrollbar-color: #e5e5e5 #fff;
-  scrollbar-width: thin;
+  scrollbar-width: auto;
 }
 
 ::-webkit-scrollbar {
-  width: 14px;
-  height: 14px;
+  width: 17px;
+  height: 17px;
 }
 
 ::-webkit-scrollbar-track {
