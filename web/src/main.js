@@ -26,4 +26,19 @@ const router = createRouter({
   ]
 });
 
+router.beforeEach((to) => {
+  const { section, page, subsection, article } = to.params;
+  const isLegacyDevelopPath =
+    section === "packages" &&
+    ["classic", "ecmascript"].includes(page) &&
+    ["develop", "developascript"].includes(subsection);
+
+  if (isLegacyDevelopPath) {
+    const target = article && article !== "overview"
+      ? `/docs/develop/${page}/${article}`
+      : `/docs/develop/${page}`;
+    return target;
+  }
+});
+
 createApp(App).use(router).mount("#app");
