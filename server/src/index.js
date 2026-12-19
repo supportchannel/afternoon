@@ -956,7 +956,22 @@ function publisherEntryUrl(value) {
   if (typeof value !== "string" || value.length > 2048) return null;
   try {
     const parsed = new URL(value);
-    if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) return null;
+    const hostname = parsed.hostname.toLowerCase();
+    if (
+      parsed.protocol !== "https:" ||
+      !hostname ||
+      parsed.username ||
+      parsed.password ||
+      !hostname.includes(".") ||
+      hostname === "localhost" ||
+      hostname.endsWith(".localhost") ||
+      hostname.endsWith(".local") ||
+      hostname.endsWith(".internal") ||
+      hostname.endsWith(".test") ||
+      hostname.endsWith(".invalid") ||
+      /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname) ||
+      hostname.startsWith("[")
+    ) return null;
     return parsed.toString();
   } catch {
     return null;
@@ -1111,12 +1126,6 @@ async function publisherSignPackageVersion(env, details) {
     signature: "RS256." + base64Url(signatureBytes),
     signature_key_id: "afternoon-rsa-2026-12"
   };
-}
-
-function publisherIntegrity(value) {
-  if (value === null || value === undefined || value === "") return null;
-  if (typeof value !== "string" || value.length > 512) return undefined;
-  return /^sha(?:256|384|512)-[A-Za-z0-9+/]+={0,2}$/.test(value) ? value : undefined;
 }
 
 function publisherRepositoryName(value) {
