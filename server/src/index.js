@@ -1326,6 +1326,101 @@ async function publisherPublishVersion(request, env, owner, name) {
   }, 201, request, env);
 }
 
+async function publisherDeletePackage(request, env, owner, name) {
+  if (request.headers.get("Origin") !== appOrigin(env)) {
+    return json({ error: "Invalid request origin." }, 403, request, env);
+  }
+  if (!env.pm || await checkPublisherDatabase(env.pm) !== "ready") {
+    return json({ error: "The Publisher database migration is not applied." }, 503, request, env);
+  }
+  const auth = await publisherAuthenticatedSession(request, env);
+  if (auth.response) return auth.response;
+  if (String(owner).toLowerCase() !== String(auth.session.github_login || "").toLowerCase()) {
+    return json({ error: "You can only delete packages in your own namespace." }, 403, request, env);
+  }
+
+  let packageName;
+  try {
+    packageName = decodeURIComponent(name);
+  } catch {
+    return json({ error: "Invalid package identifier." }, 400, request, env);
+  }
+
+  const pkg = await env.pm.prepare(
+    "SELECT id, owner, name FROM packages " +
+    "WHERE lower(owner) = lower(?) AND lower(name) = lower(?) LIMIT 1"
+  ).bind(auth.session.github_login, packageName).first();
+  if (!pkg) return json({ error: "Package not found in your namespace." }, 404, request, env);
+
+  const deletion = await env.pm.prepare(
+    "DELETE FROM packages WHERE id = ? AND NOT EXISTS (" +
+    "SELECT 1 FROM dependencies d INNER JOIN versions v ON v.id = d.version_id " +
+    "WHERE d.dependency_package_id = packages.id AND v.package_id <> packages.id)"
+  ).bind(pkg.id).run();
+
+  if (Number(deletion.meta?.changes || 0) === 0) {
+    return json({
+      error: "This package is used by other packages. Remove those dependency references before deleting it."
+    }, 409, request, env);
+  }
+
+  return json({
+    deleted: true,
+    package: { owner: pkg.owner, name: pkg.name }
+  }, 200, request, env);
+}
+
+async function publisherDeleteVersion(request, env, owner, name, version) {
+  if (request.headers.get("Origin") !== appOrigin(env)) {
+    return json({ error: "Invalid request origin." }, 403, request, env);
+  }
+  if (!env.pm || await checkPublisherDatabase(env.pm) !== "ready") {
+    return json({ error: "The Publisher database migration is not applied." }, 503, request, env);
+  }
+  const auth = await publisherAuthenticatedSession(request, env);
+  if (auth.response) return auth.response;
+  if (String(owner).toLowerCase() !== String(auth.session.github_login || "").toLowerCase()) {
+    return json({ error: "You can only delete versions in your own namespace." }, 403, request, env);
+  }
+
+  let packageName;
+  let versionName;
+  try {
+    packageName = decodeURIComponent(name);
+    versionName = decodeURIComponent(version);
+  } catch {
+    return json({ error: "Invalid package or version identifier." }, 400, request, env);
+  }
+
+  const pkg = await env.pm.prepare(
+    "SELECT id, owner, name FROM packages " +
+    "WHERE lower(owner) = lower(?) AND lower(name) = lower(?) LIMIT 1"
+  ).bind(auth.session.github_login, packageName).first();
+  if (!pkg) return json({ error: "Package not found in your namespace." }, 404, request, env);
+
+  const target = await env.pm.prepare(
+    "SELECT id, version FROM versions WHERE package_id = ? AND version = ? LIMIT 1"
+  ).bind(pkg.id, versionName).first();
+  if (!target) return json({ error: "Package version not found." }, 404, request, env);
+
+  const deletion = await env.pm.prepare(
+    "DELETE FROM versions WHERE id = ? AND package_id = ? " +
+    "AND (SELECT COUNT(*) FROM versions WHERE package_id = ?) > 1"
+  ).bind(target.id, pkg.id, pkg.id).run();
+
+  if (Number(deletion.meta?.changes || 0) === 0) {
+    return json({
+      error: "A package must keep at least one published version. Delete the package to remove its final version."
+    }, 409, request, env);
+  }
+
+  return json({
+    deleted: true,
+    package: { owner: pkg.owner, name: pkg.name },
+    version: target.version
+  }, 200, request, env);
+}
+
 async function authMe(request, env) {
   if (!env.pm) return json({ error: "Account database is not configured." }, 503, request, env);
   try {
@@ -1456,6 +1551,39 @@ export default {
         return json({ error: "Invalid package identifier." }, 400, request, env);
       }
       return publisherPublishVersion(request, env, publisherOwner, publisherName);
+    }
+
+    const publisherVersionDeleteMatch = url.pathname.match(/^\\/v1\\/packages\\/([^/]+)\\/([^/]+)\\/versions\\/([^/]+)$/);
+    if (publisherVersionDeleteMatch && request.method === "DELETE") {
+      let publisherOwner;
+      try {
+        publisherOwner = decodeURIComponent(publisherVersionDeleteMatch[1]);
+      } catch {
+        return json({ error: "Invalid package identifier." }, 400, request, env);
+      }
+      return publisherDeleteVersion(
+        request,
+        env,
+        publisherOwner,
+        publisherVersionDeleteMatch[2],
+        publisherVersionDeleteMatch[3]
+      );
+    }
+
+    const publisherPackageDeleteMatch = url.pathname.match(/^\\/v1\\/packages\\/([^/]+)\\/([^/]+)$/);
+    if (publisherPackageDeleteMatch && request.method === "DELETE") {
+      let publisherOwner;
+      try {
+        publisherOwner = decodeURIComponent(publisherPackageDeleteMatch[1]);
+      } catch {
+        return json({ error: "Invalid package identifier." }, 400, request, env);
+      }
+      return publisherDeletePackage(
+        request,
+        env,
+        publisherOwner,
+        publisherPackageDeleteMatch[2]
+      );
     }
 
     if (!url.pathname.startsWith("/v1/")) return notFound(request, env);
