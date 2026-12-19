@@ -60,7 +60,7 @@ const secondaryItems = computed(() => {
   if (route.path === "/publish") {
     return [
       { label: "GitHub access", to: { path: "/publish", hash: "#github-access" }, active: !route.hash || route.hash === "#github-access" },
-      { label: "Package metadata", to: { path: "/publish", hash: "#package-metadata" }, active: route.hash === "#package-metadata" }
+      { label: "Package publication", to: { path: "/publish", hash: "#package-publication" }, active: route.hash === "#package-publication" }
     ];
   }
 
