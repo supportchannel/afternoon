@@ -39,7 +39,7 @@ onMounted(async () => {
         <button class="btn btn-primary" type="submit">Search</button>
       </div>
     </form>
-    <p class="help-block">Package IDs use the <code>publisher/package</code> format.</p>
+    <p class="help-block">Package IDs use the <code>publisher/package</code> format. Have a package to share? <RouterLink to="/publish">Open Publish</RouterLink>.</p>
   </section>
 
   <div class="row-fluid">
@@ -92,7 +92,7 @@ onMounted(async () => {
       <tbody>
         <tr><td><span class="label label-success">Public</span></td><td>An explicit package tag. Public visibility alone does not automatically add this tag.</td></tr>
         <tr><td><span class="label">Reviewed</span></td><td>The package has an operator review record.</td></tr>
-        <tr><td><span class="label label-info">Verified</span></td><td>The publisher currently has write permission to the linked GitHub repository.</td></tr>
+        <tr><td><span class="label label-info">Verified</span></td><td>Afternoon Publisher confirmed access to the linked GitHub repository during publication.</td></tr>
       </tbody>
     </table>
     <p class="muted">A package may be publicly visible without any tags. Such packages appear at the bottom of the package list with an orange status light.</p>
