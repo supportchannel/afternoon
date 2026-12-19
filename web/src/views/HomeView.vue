@@ -7,6 +7,7 @@ const query = ref("");
 const router = useRouter();
 const apiHealth = ref("checking");
 const databaseHealth = ref("unknown");
+const publisherDatabaseHealth = ref("unknown");
 
 function search() {
   router.push({ path: "/packages", query: query.value.trim() ? { q: query.value.trim() } : {} });
@@ -17,9 +18,11 @@ onMounted(async () => {
     const health = await getHealth();
     apiHealth.value = health.status === "ok" ? "online" : "degraded";
     databaseHealth.value = health.database || "unknown";
+    publisherDatabaseHealth.value = health.publisher_database || "unknown";
   } catch (cause) {
     apiHealth.value = cause?.status === 503 ? "degraded" : "offline";
     databaseHealth.value = cause?.details?.database || "unavailable";
+    publisherDatabaseHealth.value = cause?.details?.publisher_database || "unavailable";
   }
 });
 </script>
@@ -76,6 +79,14 @@ onMounted(async () => {
               <span v-if="databaseHealth === 'ready'" class="label label-success">Ready</span>
               <span v-else-if="databaseHealth === 'checking' || databaseHealth === 'unknown'" class="label">Checking</span>
               <span v-else class="label label-important">{{ databaseHealth }}</span>
+            </td>
+          </tr>
+          <tr>
+            <th>Publisher schema</th>
+            <td>
+              <span v-if="publisherDatabaseHealth === 'ready'" class="label label-success">Ready</span>
+              <span v-else-if="publisherDatabaseHealth === 'unknown' || publisherDatabaseHealth === 'checking'" class="label">Checking</span>
+              <span v-else class="label label-warning">{{ publisherDatabaseHealth }}</span>
             </td>
           </tr>
           <tr><th>Package loader</th><td><span class="label">Not published</span></td></tr>
