@@ -127,6 +127,15 @@ async function checkDatabase(db) {
     await db.prepare("SELECT id FROM auth_identities LIMIT 0").all();
     await db.prepare("SELECT id FROM sessions LIMIT 0").all();
     await db.prepare("SELECT state_hash FROM oauth_transactions LIMIT 0").all();
+    return "ready";
+  } catch {
+    return "schema-missing";
+  }
+}
+
+async function checkPublisherDatabase(db) {
+  if (!db) return "not-bound";
+  try {
     await db.prepare("SELECT installation_id FROM publisher_installations LIMIT 0").all();
     await db.prepare("SELECT state_hash FROM publisher_installation_states LIMIT 0").all();
     await db.prepare("SELECT repository_id FROM publisher_repositories LIMIT 0").all();
@@ -586,7 +595,7 @@ function publisherRepositoryStatement(db, installationId, repository, now) {
 }
 
 async function publisherGithubInstall(request, env) {
-  if (!env.pm || await checkDatabase(env.pm) !== "ready") {
+  if (!env.pm || await checkPublisherDatabase(env.pm) !== "ready") {
     return json({ error: "Publisher database migration is not applied." }, 503, request, env);
   }
 
@@ -624,7 +633,7 @@ async function publisherGithubInstall(request, env) {
 }
 
 async function publisherGithubSetup(request, env, url) {
-  if (!env.pm || await checkDatabase(env.pm) !== "ready") {
+  if (!env.pm || await checkPublisherDatabase(env.pm) !== "ready") {
     return json({ error: "Publisher database migration is not applied." }, 503, request, env);
   }
 
@@ -801,7 +810,7 @@ async function publisherGithubWebhook(request, env) {
     return json({ error: "Invalid webhook JSON." }, 400, request, env);
   }
 
-  if (!env.pm || await checkDatabase(env.pm) !== "ready") {
+  if (!env.pm || await checkPublisherDatabase(env.pm) !== "ready") {
     return json({ error: "Publisher database migration is not applied." }, 503, request, env);
   }
 
@@ -1013,10 +1022,12 @@ export default {
 
     if (url.pathname === "/health" && request.method === "GET") {
       const database = await checkDatabase(env.pm);
+      const publisherDatabase = await checkPublisherDatabase(env.pm);
       return json({
         service: "afternoon-server",
         status: database === "ready" ? "ok" : "degraded",
-        database
+        database,
+        publisher_database: publisherDatabase
       }, database === "ready" ? 200 : 503, request, env);
     }
 
