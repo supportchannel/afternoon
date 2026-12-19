@@ -451,11 +451,11 @@
     if (loaderNonce) script.nonce = loaderNonce;
 
     script.textContent =
-      "try {\\n" +
+      "try {\n" +
       source +
-      "\\n;globalThis[" + JSON.stringify(marker) + "].executed = true;\\n" +
-      "} catch (error) {\\n" +
-      "  globalThis[" + JSON.stringify(marker) + "].error = error && error.message ? error.message : String(error);\\n" +
+      "\n;globalThis[" + JSON.stringify(marker) + "].executed = true;\n" +
+      "} catch (error) {\n" +
+      "  globalThis[" + JSON.stringify(marker) + "].error = error && error.message ? error.message : String(error);\n" +
       "}";
 
     const parent = document.head || document.documentElement;
