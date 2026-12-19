@@ -7,7 +7,6 @@
   const VERSION = "0.3.0";
   const DEFAULT_REGISTRY = "https://afternoon.devs.surf/api";
   const REQUEST_TIMEOUT = 15000;
-  const METADATA_TTL = 30000;
   const CACHE_PREFIX = "__afternoon_package_cache_v1__:";
   const SIGNATURE_KEY_ID = "afternoon-rsa-2026-12";
   const RSA_MODULUS = BigInt("0xb4498957e5fb8e48edef00124501e86199f998267602307f5d58d07f249d1a229407aa1de5dee9e65fc551b7b524a19f0c4bbc2570e4edcdf0113a4056554fdb2d9b567957b549bb9ad0acb36f8d685f316e255c1c90e6ce51d01bdb6d7252604a69bc4e546168ed66f12870d333e818d187d2f8acee0574ef968310b145497362671f1f2a99fb57f84719e3eca7e6264b4895bcd1128f5695adc02ae3ce733983976e27c868468566ac8b6e7209aa7fe3dcb5b7a68cce7d6061d3c6fb246a253840d9ec1fb3b0ae0e38cee973af3f19e7841c4778a448847a327d9685c61f5d883d311c3393b37c88da6cfba9ce15ce98e1889a695df45d12319bf27267e01b");
@@ -15,8 +14,6 @@
 
   let registry = DEFAULT_REGISTRY;
   const metadataCache = new Map();
-  const moduleCache = new Map();
-  const scriptCache = new Map();
   let executionSequence = 0;
 
   const loaderScript = global.document && global.document.currentScript;
@@ -132,27 +129,13 @@
   async function resolve(identifier, options) {
     const settings = options && typeof options === "object" ? options : {};
     const parsed = parseIdentifier(identifier, settings.version);
-    const key = registry + "/" + parsed.owner + "/" + parsed.name;
-    const now = Date.now();
-    let metadata = metadataCache.get(key);
+    const endpoint = registry + "/v1/packages/" +
+      encodeURIComponent(parsed.owner) + "/" + encodeURIComponent(parsed.name);
+    const data = await fetchJson(endpoint);
 
-    if (settings.refresh === true || !metadata || metadata.expiresAt <= now) {
-      const endpoint = registry + "/v1/packages/" +
-        encodeURIComponent(parsed.owner) + "/" + encodeURIComponent(parsed.name);
-      const result = await fetchJson(endpoint);
-
-      if (!result.package || !Array.isArray(result.versions)) {
-        fail("Registry returned incomplete package metadata.", "ERR_INVALID_RESPONSE");
-      }
-
-      metadata = {
-        data: result,
-        expiresAt: now + METADATA_TTL
-      };
-      metadataCache.set(key, metadata);
+    if (!data.package || !Array.isArray(data.versions)) {
+      fail("Registry returned incomplete package metadata.", "ERR_INVALID_RESPONSE");
     }
-
-    const data = metadata.data;
     const versions = data.versions;
     const latest = data.latest_version || versions[0];
     const selected = parsed.version && parsed.version !== "latest"
@@ -454,8 +437,10 @@
 
     script.textContent =
       "try {\n" +
+      "(function () {\n" +
       source +
-      "\n;globalThis[" + JSON.stringify(marker) + "].executed = true;\n" +
+      "\n}).call(globalThis);\n" +
+      "globalThis[" + JSON.stringify(marker) + "].executed = true;\n" +
       "} catch (error) {\n" +
       "  globalThis[" + JSON.stringify(marker) + "].error = error && error.message ? error.message : String(error);\n" +
       "}";
@@ -968,8 +953,6 @@
     if (options.registry !== undefined) {
       registry = normalizeRegistry(options.registry);
       metadataCache.clear();
-      moduleCache.clear();
-      scriptCache.clear();
     }
 
     return api;
@@ -977,8 +960,6 @@
 
   function clearCache() {
     metadataCache.clear();
-    moduleCache.clear();
-    scriptCache.clear();
     clearPersistentCache();
   }
 
