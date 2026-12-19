@@ -191,11 +191,18 @@
     const request = new global.XMLHttpRequest();
 
     try {
-      request.open("GET", url, false);
+      let requestURL = url;
+      if (readBytes) {
+        const parsedURL = new URL(url);
+        parsedURL.searchParams.set(
+          "__afternoon_reload",
+          Date.now().toString(36) + Math.random().toString(36).slice(2)
+        );
+        requestURL = parsedURL.toString();
+      }
+      request.open("GET", requestURL, false);
       request.withCredentials = false;
       request.setRequestHeader("Accept", accept || "*/*");
-      request.setRequestHeader("Cache-Control", "no-cache, no-store");
-      request.setRequestHeader("Pragma", "no-cache");
 
       if (readBytes) {
         request.overrideMimeType("text/plain; charset=x-user-defined");
@@ -237,7 +244,6 @@
   function resolveBlocking(identifier, options) {
     const settings = options && typeof options === "object" ? options : {};
     const parsed = parseIdentifier(identifier, settings.version);
-    const key = registry + "/" + parsed.owner + "/" + parsed.name;
     const endpoint = registry + "/v1/packages/" +
       encodeURIComponent(parsed.owner) + "/" + encodeURIComponent(parsed.name);
 
@@ -820,9 +826,7 @@
         true
       );
     } catch (error) {
-      if (!isNetworkFailure(error) && !(error.code === "ERR_SYNC_RESPONSE" && error.status >= 400)) {
-        throw error;
-      }
+      if (!isNetworkFailure(error)) throw error;
       if (!cached) throw error;
       return executeCachedPackage(cached, parsed, startedAt, error);
     }
