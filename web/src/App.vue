@@ -22,7 +22,12 @@ const activePackageFilter = computed(() => {
   return ["public", "verified", "reviewed", "untagged"].includes(filter) ? filter : "all";
 });
 
-const activeDocsSection = computed(() => route.params.section || "overview");
+const activeDocsSection = computed(() => {
+  const section = route.params.section || "overview";
+  if (section === "browser") return "guides";
+  if (section === "deployment") return "internals";
+  return section;
+});
 
 function packageFilterLink(filter) {
   const query = { ...route.query };
