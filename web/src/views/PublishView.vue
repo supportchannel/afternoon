@@ -160,7 +160,7 @@ onMounted(loadPublisher);
     <div v-if="error" class="alert alert-error">{{ error }}</div>
     <div v-if="success" class="alert alert-success">{{ success }}</div>
 
-    <section class="well">
+    <section id="github-access" class="well">
       <h2>GitHub repository access</h2>
       <p>
         Signed in as <strong>{{ publisherNamespace }}</strong>.
@@ -187,7 +187,7 @@ onMounted(loadPublisher);
       </div>
     </section>
 
-    <section v-if="publisher?.connected && repositories.length" class="row-fluid">
+    <section v-if="publisher?.connected && repositories.length" id="package-publication" class="row-fluid">
       <div class="span8">
         <h2>Package publication</h2>
 
