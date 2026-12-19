@@ -14,36 +14,44 @@ const active = computed(() => route.params.section || "overview");
   <article class="docs-content">
     <template v-if="active === 'browser'">
       <h2>Browser package loader</h2>
-      <p>Load the browser runtime once, then use <code>afternoon.load()</code> to resolve and import a published ES module. The loader uses the public Afternoon Registry API and does not require Node.js.</p>
+      <p>Load the browser runtime once. <code>afternoon.load()</code> is the experimental blocking loader: it resolves the package, downloads its entry, verifies supported integrity metadata, executes a classic browser script, and returns only after script execution finishes.</p>
       <pre><code>&lt;script src="https://afternoon.devs.surf/afternoon.js"&gt;&lt;/script&gt;
 &lt;script&gt;
-  (async () =&gt; {
-    const module = await afternoon.load("publisher/package@1.0.0");
-    console.log(module);
-  })().catch(console.error);
+  afternoon.load("critical-dummy/testpackage1@1.0.0");
+  greet("Afternoon");
 &lt;/script&gt;</code></pre>
-      <h3>Loading the test package</h3>
-      <pre><code>const { default: greet } = await afternoon.load("critical-dummy/testpackage1@1.0.0");
-console.log(greet("Afternoon")); // Hello, Afternoon!</code></pre>
-      <h3>Loader methods</h3>
+      <h3>Blocking and module loading</h3>
       <table class="table table-striped table-bordered">
         <tbody>
-          <tr><th><code>afternoon.load(id, options?)</code></th><td>Resolve a package version and dynamically import its JavaScript module. Returns the module namespace.</td></tr>
+          <tr><th><code>afternoon.load(id, options?)</code></th><td>Blocking classic-script load. Uses synchronous XHR in the document context and returns after the script has executed. The package must explicitly register its public APIs on <code>globalThis</code>.</td></tr>
+          <tr><th><code>afternoon.loadModule(id, options?)</code></th><td>Asynchronous ES module loader retained for existing packages. Returns a Promise for the module namespace.</td></tr>
           <tr><th><code>afternoon.resolve(id, options?)</code></th><td>Return package metadata, the selected version, and its HTTPS entry URL without importing it.</td></tr>
-          <tr><th><code>afternoon.configure({ registry })</code></th><td>Change the Registry API base URL, for example when testing a separate registry deployment.</td></tr>
-          <tr><th><code>afternoon.clearCache()</code></th><td>Clear the loader's metadata and module-promise caches.</td></tr>
+          <tr><th><code>afternoon.configure({ registry })</code></th><td>Change the Registry API base URL.</td></tr>
+          <tr><th><code>afternoon.clearCache()</code></th><td>Clear metadata, module, and classic-script caches.</td></tr>
         </tbody>
       </table>
-      <p>Use <code>publisher/package</code> to load the latest published version, or append an exact version such as <code>@1.0.0</code>. You can also pass an exact version with <code>{ version: "1.0.0" }</code>.</p>
-      <h3>Package requirements and trust</h3>
+      <h3>Classic package requirements</h3>
+      <p>The entry URL used by <code>load()</code> must point to a browser-compatible classic JavaScript build, not an ES module. The package must register exposed functions itself, for example:</p>
+      <pre><code>(function (global) {
+  function greet(name) {
+    return "Hello, " + name + "!";
+  }
+
+  global.greet = greet;
+})(globalThis);</code></pre>
       <ul>
-        <li>The package entry must be an HTTPS-hosted browser-compatible ES module. The host must allow cross-origin requests.</li>
-        <li>Without an integrity value, the loader imports the entry URL directly. The browser resolves the module's own imports normally.</li>
-        <li>When a version has a Subresource Integrity value, the loader downloads and verifies the entry bytes before importing them from a Blob URL. Integrity-protected entries must be self-contained ES modules; relative imports from that Blob URL are not supported.</li>
-        <li>For reproducible releases, use a commit- or version-tag-pinned entry URL and publish an integrity value. A branch URL such as <code>@main</code> can change without publishing a new registry version.</li>
-        <li>Loader v0.1 resolves one package entry at a time. Registry dependency declarations, transitive dependency resolution, and semantic-version ranges are not implemented yet.</li>
+        <li>The package entry must be hosted over HTTPS and permit cross-origin XHR.</li>
+        <li>Blocking <code>load()</code> uses synchronous XHR. It freezes the page's main thread during registry and artifact requests. Browsers deprecate this API, and document-context synchronous XHR cannot use request timeout or abort controls.</li>
+        <li>Blocking integrity verification currently supports SHA-256. Use <code>loadModule()</code> for SHA-384 or SHA-512 integrity and normal ES module imports.</li>
+        <li>Strict CSP and Trusted Types policies may prevent execution of downloaded source. The loader copies the nonce from its own script element when one is present, but the page's policy must still permit the operation.</li>
+        <li>Global names can collide. Package authors should coordinate exported global names or expose a package-specific namespace.</li>
         <li>Loading a package executes its code in the page's JavaScript context. Only load packages and versions you trust.</li>
       </ul>
+      <h3>Asynchronous ES module example</h3>
+      <pre><code>const { default: greet } = await afternoon.loadModule(
+  "critical-dummy/testpackage1@1.0.0"
+);
+console.log(greet("Afternoon"));</code></pre>
     </template>
 
     <template v-else-if="active === 'packages'">
