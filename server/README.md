@@ -113,8 +113,8 @@ npm run deploy
 
 Every new package version is fetched by the Worker at publication time, limited to 2 MiB, hashed with SHA-256, and signed with the Afternoon RSA signing key. The publisher does not submit an integrity value or a signature. Entry URLs must be public HTTPS URLs and must not redirect.
 
-The Worker reads a PKCS#8 RSA private key from the Cloudflare Secret Store binding `AFTERNOON_PACKAGE_SIGNING_KEY`. Create a Secret Store entry named `AFTERNOON_PACKAGE_SIGNING_KEY` in the store already referenced by `wrangler.jsonc`, and paste the private key provided for this Afternoon deployment. Never commit the private key to Git.
+The Worker reads a PKCS#8 RSA private key from the Cloudflare Secret Store binding `AFTERNOON_PACKAGE_SIGNING_KEY`. Create a Secret Store entry named `AFTERNOON_PACKAGE_SIGNING_KEY` in the store already referenced by `wrangler.jsonc`. For the configured store, use `npx wrangler secrets-store secret create 81eba4a0c7694abbac59a91fdae5f2e5 --name AFTERNOON_PACKAGE_SIGNING_KEY --scopes workers --remote` and paste the deployment's private PEM when prompted. Never commit the private key to Git.
 
-The loader pins the matching public key and verifies the signed package manifest and file hash. Its persistent local cache is only a fallback when network access fails; online loads always fetch the selected entry again and replace the cached copy after successful verification.
+The loader pins the matching public key and verifies the signed package manifest and file hash. Its persistent local cache is only a fallback when network access fails; online loads always fetch the selected entry again and replace the cached copy after successful verification. The classic loader adds a cache-busting query parameter to package entry URLs to avoid stale browser HTTP cache responses.
 
 Apply migration `0005_package_signatures.sql` before deploying the updated Worker.
