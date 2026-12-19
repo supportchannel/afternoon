@@ -118,6 +118,7 @@ const sections = [
           p("The current Registry version model does not provide a native multi-file package archive or automatic asset installation. Companion files such as stylesheets, images, fonts, or other resources remain hosted by the publisher and must be referenced or loaded by the package according to its own design.")
         ]
       },
+      {
         id: "manifest", title: "Package manifest", status: "stable",
         summary: "Metadata used by package authors and publishing.",
         blocks: [
