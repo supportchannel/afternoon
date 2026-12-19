@@ -18,12 +18,11 @@ const active = computed(() => route.params.section || "overview");
       <pre><code>&lt;script src="https://afternoon.devs.surf/afternoon.js"&gt;&lt;/script&gt;
 &lt;script&gt;
   afternoon.load("username/package@version");
-  username.package.function();
 &lt;/script&gt;</code></pre>
       <h3>Blocking and module loading</h3>
       <table class="table table-striped table-bordered">
         <tbody>
-          <tr><th><code>afternoon.load(id, options?)</code></th><td>Blocking classic-script load. Uses synchronous XHR in the document context and returns after the package has executed, so its publisher/package namespace can be used by the next statement.</td></tr>
+          <tr><th><code>afternoon.load(id, options?)</code></th><td>Blocking classic-script load. Uses synchronous XHR in the document context and returns after the package entry has executed.</td></tr>
           <tr><th><code>afternoon.loadModule(id, options?)</code></th><td>Asynchronous ES module loader retained for existing packages. Returns a Promise for the module namespace.</td></tr>
           <tr><th><code>afternoon.resolve(id, options?)</code></th><td>Return package metadata, the selected version, and its HTTPS entry URL without importing it.</td></tr>
           <tr><th><code>afternoon.configure({ registry })</code></th><td>Change the Registry API base URL.</td></tr>
@@ -31,7 +30,7 @@ const active = computed(() => route.params.section || "overview");
         </tbody>
       </table>
       <h3>Classic package requirements</h3>
-      <p>The entry URL used by <code>load()</code> must point to a browser-compatible classic JavaScript build, not an ES module. The package namespace follows the Registry identifier: <code>username/package</code> becomes <code>username.package</code>.</p>
+      <p>The entry URL used by <code>load()</code> must point to a browser-compatible classic JavaScript build, not an ES module. The loader executes the entry in the browser page context.</p>
       <ul>
         <li>The package entry must be hosted over HTTPS and permit cross-origin XHR. Afternoon retrieves the file during publication; redirects are not accepted.</li>
         <li>Each published version receives an Afternoon-generated SHA-256 integrity value and RSA digital signature. Package authors do not provide signatures or hashes.</li>
@@ -39,7 +38,7 @@ const active = computed(() => route.params.section || "overview");
         <li>Blocking <code>load()</code> uses synchronous XHR. It freezes the page's main thread during registry and artifact requests. Browsers deprecate this API, and document-context synchronous XHR cannot use request timeout or abort controls.</li>
         <li>Afternoon-generated package signatures currently use SHA-256 integrity.</li>
         <li>Strict CSP and Trusted Types policies may prevent execution of downloaded source. The loader copies the nonce from its own script element when one is present, but the page's policy must still permit the operation.</li>
-        <li>Publisher and package names are used as global namespace segments. Avoid publishing names that conflict with existing page globals.</li>
+        <li>Package code executes in the page context and can interact with the page's global objects. Load only packages and versions you trust.</li>
         <li>Loading a package executes its code in the page's JavaScript context. Only load packages and versions you trust.</li>
       </ul>
       <h3>Asynchronous ES module example</h3>
