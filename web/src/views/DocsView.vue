@@ -31,7 +31,7 @@ const active = computed(() => route.params.section || "overview");
         </tbody>
       </table>
       <h3>Classic package requirements</h3>
-      <p>The entry URL used by <code>load()</code> must point to a browser-compatible classic JavaScript build, not an ES module. The package must register exposed functions itself, for example:</p>
+      <p>The entry URL used by <code>load()</code> must point to a browser-compatible classic JavaScript build, not an ES module. The package provides its exposed API in the namespace assigned by the package loader.</p>
       <pre><code>(function (global) {
   function greet(name) {
     return "Hello, " + name + "!";
@@ -40,7 +40,9 @@ const active = computed(() => route.params.section || "overview");
   global.greet = greet;
 })(globalThis);</code></pre>
       <ul>
-        <li>The package entry must be hosted over HTTPS and permit cross-origin XHR.</li>
+        <li>The package entry must be hosted over HTTPS and permit cross-origin XHR. Afternoon retrieves the file during publication; redirects are not accepted.</li>
+        <li>Each published version receives an Afternoon-generated SHA-256 integrity value and RSA digital signature. Package authors do not provide signatures or hashes.</li>
+        <li>The loader downloads the entry again on each load. It uses a locally cached copy only when the Registry or entry download is unavailable, after verifying the cached file's integrity and Afternoon signature.</li>
         <li>Blocking <code>load()</code> uses synchronous XHR. It freezes the page's main thread during registry and artifact requests. Browsers deprecate this API, and document-context synchronous XHR cannot use request timeout or abort controls.</li>
         <li>Blocking integrity verification currently supports SHA-256. Use <code>loadModule()</code> for SHA-384 or SHA-512 integrity and normal ES module imports.</li>
         <li>Strict CSP and Trusted Types policies may prevent execution of downloaded source. The loader copies the nonce from its own script element when one is present, but the page's policy must still permit the operation.</li>
@@ -90,7 +92,7 @@ console.log(greet("Afternoon"));</code></pre>
       <p>A GitHub push or release webhook updates repository activity metadata only. It does not automatically publish a new Afternoon package version. A version must be explicitly published from the Publish page.</p>
       <p>The package namespace is derived from the GitHub username connected to the Afternoon account. For example, a package named <code>library</code> becomes <code>publisher/library</code>.</p>
       <p>Afternoon stores the metadata and external entry URL. It does not upload, host, or modify the package's JavaScript file or GitHub repository. The Publisher App has read-only repository permissions.</p>
-      <p>Subresource Integrity is optional. When supplied, use a valid SHA-256, SHA-384, or SHA-512 SRI value.</p>
+      <p>Afternoon calculates the SHA-256 integrity value and signs the published version when it is published. Package authors do not need to calculate or submit integrity metadata.</p>
     </template>
 
     <template v-else-if="active === 'deployment'">
