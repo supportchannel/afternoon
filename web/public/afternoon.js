@@ -4,10 +4,14 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "0.2.0";
+  const VERSION = "0.3.0";
   const DEFAULT_REGISTRY = "https://afternoon.devs.surf/api";
   const REQUEST_TIMEOUT = 15000;
   const METADATA_TTL = 30000;
+  const CACHE_PREFIX = "__afternoon_package_cache_v1__:";
+  const SIGNATURE_KEY_ID = "afternoon-rsa-2026-12";
+  const RSA_MODULUS = BigInt("0xb4498957e5fb8e48edef00124501e86199f998267602307f5d58d07f249d1a229407aa1de5dee9e65fc551b7b524a19f0c4bbc2570e4edcdf0113a4056554fdb2d9b567957b549bb9ad0acb36f8d685f316e255c1c90e6ce51d01bdb6d7252604a69bc4e546168ed66f12870d333e818d187d2f8acee0574ef968310b145497362671f1f2a99fb57f84719e3eca7e6264b4895bcd1128f5695adc02ae3ce733983976e27c868468566ac8b6e7209aa7fe3dcb5b7a68cce7d6061d3c6fb246a253840d9ec1fb3b0ae0e38cee973af3f19e7841c4778a448847a327d9685c61f5d883d311c3393b37c88da6cfba9ce15ce98e1889a695df45d12319bf27267e01b");
+  const RSA_EXPONENT = 65537n;
 
   let registry = DEFAULT_REGISTRY;
   const metadataCache = new Map();
@@ -150,9 +154,10 @@
 
     const data = metadata.data;
     const versions = data.versions;
-    const selected = parsed.version
+    const latest = data.latest_version || versions[0];
+    const selected = parsed.version && parsed.version !== "latest"
       ? versions.find((item) => item && item.version === parsed.version)
-      : (data.latest_version || versions[0]);
+      : latest;
 
     if (!selected) {
       fail(
@@ -181,8 +186,11 @@
 
     return {
       identifier: parsed.owner + "/" + parsed.name,
+      owner: parsed.owner,
+      name: parsed.name,
       package: data.package,
       version: selected,
+      latestVersion: latest && latest.version,
       entryURL: entry.toString(),
       registry
     };
@@ -203,6 +211,8 @@
       request.open("GET", url, false);
       request.withCredentials = false;
       request.setRequestHeader("Accept", accept || "*/*");
+      request.setRequestHeader("Cache-Control", "no-cache, no-store");
+      request.setRequestHeader("Pragma", "no-cache");
 
       if (readBytes) {
         request.overrideMimeType("text/plain; charset=x-user-defined");
@@ -245,36 +255,25 @@
     const settings = options && typeof options === "object" ? options : {};
     const parsed = parseIdentifier(identifier, settings.version);
     const key = registry + "/" + parsed.owner + "/" + parsed.name;
-    const now = Date.now();
-    let metadata = metadataCache.get(key);
+    const endpoint = registry + "/v1/packages/" +
+      encodeURIComponent(parsed.owner) + "/" + encodeURIComponent(parsed.name);
 
-    if (settings.refresh === true || !metadata || metadata.expiresAt <= now) {
-      const endpoint = registry + "/v1/packages/" +
-        encodeURIComponent(parsed.owner) + "/" + encodeURIComponent(parsed.name);
-
-      let result;
-      try {
-        result = JSON.parse(requestSync(endpoint, "application/json", false));
-      } catch (error) {
-        if (error instanceof AfternoonLoaderError) throw error;
-        fail("Registry returned invalid JSON.", "ERR_INVALID_RESPONSE");
-      }
-
-      if (!result || !result.package || !Array.isArray(result.versions)) {
-        fail("Registry returned incomplete package metadata.", "ERR_INVALID_RESPONSE");
-      }
-
-      metadata = {
-        data: result,
-        expiresAt: Date.now() + METADATA_TTL
-      };
-      metadataCache.set(key, metadata);
+    let data;
+    try {
+      data = JSON.parse(requestSync(endpoint, "application/json", false));
+    } catch (error) {
+      if (error instanceof AfternoonLoaderError) throw error;
+      fail("Registry returned invalid JSON.", "ERR_INVALID_RESPONSE");
     }
 
-    const data = metadata.data;
-    const selected = parsed.version
+    if (!data || !data.package || !Array.isArray(data.versions)) {
+      fail("Registry returned incomplete package metadata.", "ERR_INVALID_RESPONSE");
+    }
+
+    const latest = data.latest_version || data.versions[0];
+    const selected = parsed.version && parsed.version !== "latest"
       ? data.versions.find((item) => item && item.version === parsed.version)
-      : (data.latest_version || data.versions[0]);
+      : latest;
 
     if (!selected) {
       fail(
@@ -303,8 +302,11 @@
 
     return {
       identifier: parsed.owner + "/" + parsed.name,
+      owner: parsed.owner,
+      name: parsed.name,
       package: data.package,
       version: selected,
+      latestVersion: latest && latest.version,
       entryURL: entry.toString(),
       registry
     };
@@ -495,23 +497,270 @@
     };
   }
 
-  function load(identifier, options) {
-    const settings = options && typeof options === "object" ? options : {};
-    const resolved = resolveBlocking(identifier, settings);
-    const key = resolved.registry + "/" + resolved.identifier + "@" +
-      resolved.version.version + "|" + resolved.entryURL + "|" +
-      (resolved.version.integrity || "");
-
-    if (settings.reload !== true && scriptCache.has(key)) {
-      return scriptCache.get(key);
+  function base64UrlToBytes(value) {
+    if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value)) {
+      fail("The package signature is malformed.", "ERR_INVALID_SIGNATURE");
     }
+    let normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+    while (normalized.length % 4) normalized += "=";
+    let binary;
+    try {
+      binary = global.atob(normalized);
+    } catch {
+      fail("The package signature is malformed.", "ERR_INVALID_SIGNATURE");
+    }
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+    return bytes;
+  }
 
-    const startedAt = global.performance && typeof global.performance.now === "function"
-      ? global.performance.now()
-      : Date.now();
+  function bytesToBigInt(bytes) {
+    let value = 0n;
+    for (const byte of bytes) value = (value << 8n) | BigInt(byte);
+    return value;
+  }
 
-    const bytes = requestSync(resolved.entryURL, "text/javascript, application/javascript, */*;q=0.8", true);
-    verifyBlockingIntegrity(bytes, resolved.version.integrity);
+  function bigIntToBytes(value, length) {
+    const bytes = new Uint8Array(length);
+    for (let index = length - 1; index >= 0; index -= 1) {
+      bytes[index] = Number(value & 0xffn);
+      value >>= 8n;
+    }
+    if (value !== 0n) fail("The package signature is out of range.", "ERR_INVALID_SIGNATURE");
+    return bytes;
+  }
+
+  function modularPower(base, exponent, modulus) {
+    let result = 1n;
+    let factor = base % modulus;
+    let power = exponent;
+    while (power > 0n) {
+      if (power & 1n) result = (result * factor) % modulus;
+      factor = (factor * factor) % modulus;
+      power >>= 1n;
+    }
+    return result;
+  }
+
+  function bytesEqual(left, right) {
+    if (left.length !== right.length) return false;
+    let difference = 0;
+    for (let index = 0; index < left.length; index += 1) {
+      difference |= left[index] ^ right[index];
+    }
+    return difference === 0;
+  }
+
+  function verifyRsaSha256(payload, signature) {
+    const encodedSignature = base64UrlToBytes(signature);
+    const keyLength = 256;
+    if (encodedSignature.length !== keyLength) return false;
+
+    const signatureInteger = bytesToBigInt(encodedSignature);
+    if (signatureInteger >= RSA_MODULUS) return false;
+    const encodedMessage = bigIntToBytes(
+      modularPower(signatureInteger, RSA_EXPONENT, RSA_MODULUS),
+      keyLength
+    );
+
+    const digest = sha256(new global.TextEncoder().encode(payload));
+    const digestInfoPrefix = new Uint8Array([
+      0x30, 0x31, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48,
+      0x01, 0x65, 0x03, 0x04, 0x02, 0x01, 0x05, 0x00, 0x04, 0x20
+    ]);
+    const digestInfo = new Uint8Array(digestInfoPrefix.length + digest.length);
+    digestInfo.set(digestInfoPrefix);
+    digestInfo.set(digest, digestInfoPrefix.length);
+
+    const separator = keyLength - digestInfo.length - 1;
+    if (encodedMessage[0] !== 0x00 || encodedMessage[1] !== 0x01 || separator < 10) {
+      return false;
+    }
+    for (let index = 2; index < separator; index += 1) {
+      if (encodedMessage[index] !== 0xff) return false;
+    }
+    if (encodedMessage[separator] !== 0x00) return false;
+    return bytesEqual(encodedMessage.slice(separator + 1), digestInfo);
+  }
+
+  function signaturePayload(owner, name, metadata) {
+    return JSON.stringify([
+      "afternoon-package-v1",
+      owner,
+      name,
+      metadata.version,
+      metadata.entry_url,
+      metadata.integrity,
+      metadata.license || "",
+      metadata.source_commit || ""
+    ]);
+  }
+
+  function verifyPackageSignature(owner, name, metadata) {
+    if (!metadata || metadata.signature_key_id !== SIGNATURE_KEY_ID) {
+      fail("This package does not have a trusted Afternoon signature.", "ERR_SIGNATURE_MISSING");
+    }
+    if (typeof metadata.signature !== "string" || !metadata.signature.startsWith("RS256.")) {
+      fail("The Afternoon package signature is missing or unsupported.", "ERR_INVALID_SIGNATURE");
+    }
+    const valid = verifyRsaSha256(
+      signaturePayload(owner, name, metadata),
+      metadata.signature.slice("RS256.".length)
+    );
+    if (!valid) fail("Afternoon package signature verification failed.", "ERR_SIGNATURE_INVALID");
+  }
+
+  function persistentCachePrefix() {
+    return CACHE_PREFIX + encodeURIComponent(registry) + ":";
+  }
+
+  function versionCacheKey(owner, name, version) {
+    return persistentCachePrefix() + "v:" +
+      encodeURIComponent(owner) + ":" + encodeURIComponent(name) + ":" +
+      encodeURIComponent(version);
+  }
+
+  function latestCacheKey(owner, name) {
+    return persistentCachePrefix() + "latest:" +
+      encodeURIComponent(owner) + ":" + encodeURIComponent(name);
+  }
+
+  function getLocalStorage() {
+    try {
+      return global.localStorage || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function cacheRecordMatches(record, owner, name, version) {
+    return Boolean(record &&
+      record.registry === registry &&
+      record.owner === owner &&
+      record.name === name &&
+      (version === null || record.version === version) &&
+      typeof record.source === "string" &&
+      typeof record.entry_url === "string");
+  }
+
+  function readCachedPackage(parsed, selectedVersion) {
+    const storage = getLocalStorage();
+    if (!storage) return null;
+    const exactVersion = selectedVersion ||
+      (parsed.version && parsed.version !== "latest" ? parsed.version : null);
+    let key;
+    if (exactVersion) {
+      key = versionCacheKey(parsed.owner, parsed.name, exactVersion);
+    } else {
+      try {
+        key = storage.getItem(latestCacheKey(parsed.owner, parsed.name));
+      } catch {
+        return null;
+      }
+    }
+    if (!key) return null;
+    try {
+      const raw = storage.getItem(key);
+      if (!raw) return null;
+      const record = JSON.parse(raw);
+      return cacheRecordMatches(record, parsed.owner, parsed.name, exactVersion)
+        ? record
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function evictOldestCacheRecord(storage, exceptKey) {
+    const prefix = persistentCachePrefix() + "v:";
+    let oldestKey = null;
+    let oldestTime = Infinity;
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index);
+      if (!key || key === exceptKey || !key.startsWith(prefix)) continue;
+      try {
+        const record = JSON.parse(storage.getItem(key) || "null");
+        const cachedAt = Number(record && record.cachedAt) || 0;
+        if (cachedAt < oldestTime) {
+          oldestTime = cachedAt;
+          oldestKey = key;
+        }
+      } catch {
+        oldestKey = key;
+        break;
+      }
+    }
+    if (!oldestKey) return false;
+    storage.removeItem(oldestKey);
+    for (let index = storage.length - 1; index >= 0; index -= 1) {
+      const key = storage.key(index);
+      if (!key || !key.startsWith(persistentCachePrefix() + "latest:")) continue;
+      if (storage.getItem(key) === oldestKey) storage.removeItem(key);
+    }
+    return true;
+  }
+
+  function writeCachedPackage(record, isLatest) {
+    const storage = getLocalStorage();
+    if (!storage) return false;
+    const key = versionCacheKey(record.owner, record.name, record.version);
+    const latestKey = latestCacheKey(record.owner, record.name);
+    const serialized = JSON.stringify(record);
+    try {
+      storage.setItem(key, serialized);
+      if (isLatest) storage.setItem(latestKey, key);
+      return true;
+    } catch {
+      while (evictOldestCacheRecord(storage, key)) {
+        try {
+          storage.setItem(key, serialized);
+          if (isLatest) storage.setItem(latestKey, key);
+          return true;
+        } catch {
+          // Evict older package copies until the storage quota is available.
+        }
+      }
+      return false;
+    }
+  }
+
+  function clearPersistentCache() {
+    const storage = getLocalStorage();
+    if (!storage) return;
+    const prefix = persistentCachePrefix();
+    for (let index = storage.length - 1; index >= 0; index -= 1) {
+      const key = storage.key(index);
+      if (key && key.startsWith(prefix)) storage.removeItem(key);
+    }
+  }
+
+  function decodeCachedBytes(record) {
+    let binary;
+    try {
+      binary = global.atob(record.source);
+    } catch {
+      fail("The cached package data is malformed.", "ERR_CACHE_CORRUPT");
+    }
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+    return bytes;
+  }
+
+  function isNetworkFailure(error) {
+    if (!error) return false;
+    return error.code === "ERR_SYNC_REQUEST" ||
+      error.code === "ERR_TIMEOUT" ||
+      (error.code === "ERR_SYNC_RESPONSE" &&
+        (error.status === 0 || error.status === 408 || error.status === 429 || error.status >= 500));
+  }
+
+  function executePackageBytes(bytes, metadata, owner, name, identifier) {
+    verifyBlockingIntegrity(bytes, metadata.integrity);
+    verifyPackageSignature(owner, name, metadata);
 
     let source;
     try {
@@ -519,21 +768,116 @@
     } catch {
       fail("The package entry is not valid UTF-8 JavaScript.", "ERR_INVALID_SOURCE_ENCODING");
     }
+    return executeClassicScript(source, identifier);
+  }
 
-    const runtime = executeClassicScript(source, resolved.identifier);
+  function executeCachedPackage(record, parsed, startedAt, networkError) {
+    if (!cacheRecordMatches(record, parsed.owner, parsed.name, parsed.version && parsed.version !== "latest" ? parsed.version : null)) {
+      fail("No matching cached package version is available.", "ERR_CACHE_MISS");
+    }
+    const metadata = {
+      version: record.version,
+      entry_url: record.entry_url,
+      integrity: record.integrity,
+      signature: record.signature,
+      signature_key_id: record.signature_key_id,
+      license: record.license,
+      source_commit: record.source_commit
+    };
+    const bytes = decodeCachedBytes(record);
+    const runtime = executePackageBytes(bytes, metadata, parsed.owner, parsed.name, parsed.owner + "/" + parsed.name);
+    const finishedAt = global.performance && typeof global.performance.now === "function"
+      ? global.performance.now()
+      : Date.now();
+    return Object.freeze({
+      ...runtime,
+      version: record.version,
+      entryURL: record.entry_url,
+      source: "cache",
+      networkError: networkError && networkError.code,
+      duration: Math.max(0, finishedAt - startedAt)
+    });
+  }
+
+  function load(identifier, options) {
+    const settings = options && typeof options === "object" ? options : {};
+    const parsed = parseIdentifier(identifier, settings.version);
+    const startedAt = global.performance && typeof global.performance.now === "function"
+      ? global.performance.now()
+      : Date.now();
+
+    let resolved;
+    try {
+      resolved = resolveBlocking(identifier, { ...settings, refresh: true });
+    } catch (error) {
+      if (!isNetworkFailure(error)) throw error;
+      const cached = readCachedPackage(parsed, null);
+      if (!cached) throw error;
+      return executeCachedPackage(cached, parsed, startedAt, error);
+    }
+
+    const metadata = {
+      version: resolved.version.version,
+      entry_url: resolved.entryURL,
+      integrity: resolved.version.integrity,
+      signature: resolved.version.signature,
+      signature_key_id: resolved.version.signature_key_id,
+      license: resolved.version.license,
+      source_commit: resolved.version.source_commit
+    };
+    const cached = readCachedPackage(parsed, resolved.version.version);
+
+    let bytes;
+    try {
+      bytes = requestSync(
+        resolved.entryURL,
+        "text/javascript, application/javascript, */*;q=0.8",
+        true
+      );
+    } catch (error) {
+      if (!isNetworkFailure(error) && !(error.code === "ERR_SYNC_RESPONSE" && error.status >= 400)) {
+        throw error;
+      }
+      if (!cached) throw error;
+      return executeCachedPackage(cached, parsed, startedAt, error);
+    }
+
+    const runtime = executePackageBytes(
+      bytes,
+      metadata,
+      resolved.owner,
+      resolved.name,
+      resolved.identifier
+    );
+
+    const record = {
+      schema: 1,
+      registry,
+      owner: resolved.owner,
+      name: resolved.name,
+      version: resolved.version.version,
+      entry_url: resolved.entryURL,
+      integrity: metadata.integrity,
+      signature: metadata.signature,
+      signature_key_id: metadata.signature_key_id,
+      license: metadata.license || "",
+      source_commit: metadata.source_commit || "",
+      source: bytesToBase64(bytes),
+      cachedAt: Date.now()
+    };
+    writeCachedPackage(record, resolved.latestVersion === resolved.version.version);
+
     const finishedAt = global.performance && typeof global.performance.now === "function"
       ? global.performance.now()
       : Date.now();
 
-    const record = Object.freeze({
+    return Object.freeze({
       ...runtime,
       version: resolved.version.version,
       entryURL: resolved.entryURL,
+      source: "network",
       duration: Math.max(0, finishedAt - startedAt)
     });
-
-    if (settings.reload !== true) scriptCache.set(key, record);
-    return record;
   }
 
   function toBase64(bytes) {
@@ -544,7 +888,7 @@
     return global.btoa(binary);
   }
 
-  async function importWithIntegrity(entryURL, integrity) {
+  async function importWithIntegrity(entryURL, integrity, metadata, owner, name) {
     const match = integrity.match(/^sha(256|384|512)-([A-Za-z0-9+/]+={0,2})$/);
     if (!match) {
       fail("The package contains an unsupported Subresource Integrity value.", "ERR_INVALID_INTEGRITY");
@@ -571,6 +915,7 @@
     }
 
     const source = await response.arrayBuffer();
+    verifyPackageSignature(owner, name, metadata);
     const algorithm = "SHA-" + match[1];
     const digest = new Uint8Array(await global.crypto.subtle.digest(algorithm, source));
     const actual = toBase64(digest);
@@ -597,41 +942,22 @@
 
   async function importPackage(resolved) {
     const integrity = resolved.version.integrity;
-
-    if (typeof integrity === "string" && integrity) {
-      return importWithIntegrity(resolved.entryURL, integrity);
+    if (typeof integrity !== "string" || !integrity) {
+      fail("The published package has no verifiable integrity value.", "ERR_INVALID_INTEGRITY");
     }
-
-    try {
-      return await import(resolved.entryURL);
-    } catch (error) {
-      const message = error && error.message
-        ? " " + error.message
-        : "";
-      fail("Could not import " + resolved.entryURL + "." + message, "ERR_MODULE_IMPORT");
-    }
+    return importWithIntegrity(
+      resolved.entryURL,
+      integrity,
+      resolved.version,
+      resolved.owner,
+      resolved.name
+    );
   }
 
   async function loadModule(identifier, options) {
     const settings = options && typeof options === "object" ? options : {};
     const resolved = await resolve(identifier, settings);
-    const key = resolved.registry + "/" + resolved.identifier + "@" +
-      resolved.version.version + "|" + resolved.entryURL + "|" +
-      (resolved.version.integrity || "");
-
-    if (settings.reload !== true && moduleCache.has(key)) {
-      return moduleCache.get(key);
-    }
-
-    const task = importPackage(resolved);
-    if (settings.reload !== true) moduleCache.set(key, task);
-
-    try {
-      return await task;
-    } catch (error) {
-      moduleCache.delete(key);
-      throw error;
-    }
+    return importPackage(resolved);
   }
 
   function configure(options) {
@@ -653,6 +979,7 @@
     metadataCache.clear();
     moduleCache.clear();
     scriptCache.clear();
+    clearPersistentCache();
   }
 
   const api = Object.freeze({
