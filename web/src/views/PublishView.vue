@@ -32,8 +32,7 @@ const form = reactive({
   repository_url: "",
   version: "1.0.0",
   entry_url: "",
-  license: "MIT",
-  integrity: ""
+  license: "MIT"
 });
 
 const repositories = computed(() => {
@@ -186,8 +185,7 @@ async function submitPublication() {
   const payload = {
     version: form.version.trim(),
     entry_url: form.entry_url.trim(),
-    license: form.license.trim(),
-    integrity: form.integrity.trim() || null
+    license: form.license.trim()
   };
 
   if (mode.value === "new") {
@@ -232,7 +230,6 @@ async function submitPublication() {
     await loadSelectedPackageVersions();
     form.version = "";
     form.entry_url = "";
-    form.integrity = "";
   } catch (cause) {
     error.value = cause.message || "The package could not be published.";
   } finally {
@@ -408,13 +405,7 @@ onMounted(loadPublisher);
             </div>
           </div>
 
-          <div class="control-group">
-            <label class="control-label" for="package-integrity">Integrity (optional)</label>
-            <div class="controls">
-              <input id="package-integrity" v-model="form.integrity" class="input-xxlarge" type="text" maxlength="512" placeholder="sha384-…">
-              <p class="help-block">Optional Subresource Integrity value (SHA-256, SHA-384, or SHA-512).</p>
-            </div>
-          </div>
+          <p class="help-block">Afternoon downloads the entry file at publication and automatically calculates its integrity hash and digital signature.</p>
 
           <div class="form-actions">
             <button class="btn btn-primary" type="submit" :disabled="publishing || !repositories.length || (mode === 'version' && !selectedPackage)">
