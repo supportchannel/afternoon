@@ -1146,7 +1146,7 @@ async function publisherSignPackageVersion(env, details) {
   return {
     integrity,
     signature: "RS256." + base64Url(signatureBytes),
-    signature_key_id: "afternoon-rsa-2026-12"
+    signature_key_id: "afternoon-rsa-2026-12-rotation-1"
   };
 }
 
