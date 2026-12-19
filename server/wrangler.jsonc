@@ -16,6 +16,16 @@
       "binding": "GITHUB_CLIENT_SECRET",
       "store_id": "81eba4a0c7694abbac59a91fdae5f2e5",
       "secret_name": "GITHUB_APP_CLIENT_SECRET"
+    },
+    {
+      "binding": "GITHUB_PUBLISHER_PRIVATE_KEY",
+      "store_id": "81eba4a0c7694abbac59a91fdae5f2e5",
+      "secret_name": "GITHUB_PUBLISHER_PRIVATE_KEY"
+    },
+    {
+      "binding": "GITHUB_PUBLISHER_WEBHOOK_SECRET",
+      "store_id": "81eba4a0c7694abbac59a91fdae5f2e5",
+      "secret_name": "GITHUB_PUBLISHER_WEBHOOK_SECRET"
     }
   ],
   "d1_databases": [
