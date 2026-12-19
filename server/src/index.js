@@ -1489,7 +1489,7 @@ export default {
         status: 204,
         headers: {
           ...corsHeaders(request, env),
-          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+          "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
           "Access-Control-Allow-Headers": "Accept, Content-Type",
           "Access-Control-Max-Age": "86400"
         }
