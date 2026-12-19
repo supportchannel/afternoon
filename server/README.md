@@ -7,6 +7,10 @@ Cloudflare Worker API for the Afternoon registry. This workspace is deployed ind
 - `GET /health` — checks the registry and account schema.
 - `GET /v1/packages?q=...` — public package search.
 - `GET /v1/packages/:owner/:name` — public package metadata and versions.
+- `GET /v1/my/packages` — packages in the signed-in publisher namespace.
+- `GET /publisher/github/status` — GitHub Publisher installations and selected repositories for the signed-in account.
+- `POST /v1/packages` — register a package and publish its first version.
+- `POST /v1/packages/:owner/:name/versions` — publish a new version of an owned package.
 - `GET /auth/github` — starts GitHub App user authorization.
 - `GET /auth/github/callback` — validates the OAuth state and PKCE exchange, then creates or finds an Afternoon account.
 - `GET /auth/me` — returns the current Afternoon account.
@@ -60,12 +64,14 @@ Configure the Publisher App with:
 - Installation target: Any account.
 - Request user authorization during installation: disabled.
 - Device Flow: disabled.
-- Repository permissions: Contents read-only; Metadata is the required baseline permission.
+- Repository permissions: Contents read-only; Metadata is the required baseline permission. The App reads and verifies repository access; it does not push changes.
 - Webhook events: Push, Release, and Repository. Installation and installation-repositories lifecycle events are also handled by the GitHub App webhook endpoint.
 
 The installation-start endpoint requires an active Afternoon account session. The setup endpoint also requires that session and a matching, unexpired, single-use state value. After GitHub redirects the installer to the Setup URL, the Worker verifies the installation with an App JWT, creates an installation token, retrieves the repositories selected for that installation, and associates the installation with the signed-in Afternoon user.
 
 The webhook endpoint verifies `X-Hub-Signature-256` against the raw request body before processing an event. It de-duplicates deliveries by `X-GitHub-Delivery`, tracks installation and repository changes, and records push/release activity.
+
+Package publishing requires an active Afternoon session and a repository available to a Publisher installation linked to that session. Before every publication, the Worker mints a repository-scoped installation token, confirms the repository with GitHub, and records the default branch commit SHA. Package namespaces come from the signed-in GitHub username. The Publisher App has read-only Contents permission; Afternoon stores external HTTPS entry URLs and does not write to GitHub or host package files.
 
 ### Publisher D1 migration and secrets
 
