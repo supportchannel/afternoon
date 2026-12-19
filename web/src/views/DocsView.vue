@@ -13,12 +13,35 @@ const active = computed(() => route.params.section || "overview");
 
   <article class="docs-content">
     <template v-if="active === 'browser'">
-      <h2>Planned browser usage</h2>
-      <p>The intended API is a small browser loader. The loader is not published yet, so this is an interface proposal rather than runnable code.</p>
-      <pre><code>&lt;script src="https://afternoon-e9j.pages.dev/afternoon.js"&gt;&lt;/script&gt;
+      <h2>Browser package loader</h2>
+      <p>Load the browser runtime once, then use <code>afternoon.load()</code> to resolve and import a published ES module. The loader uses the public Afternoon Registry API and does not require Node.js.</p>
+      <pre><code>&lt;script src="https://afternoon.devs.surf/afternoon.js"&gt;&lt;/script&gt;
 &lt;script&gt;
-  afternoon.load("publisher/package");
+  (async () =&gt; {
+    const module = await afternoon.load("publisher/package@1.0.0");
+    console.log(module);
+  })().catch(console.error);
 &lt;/script&gt;</code></pre>
+      <h3>Loading the test package</h3>
+      <pre><code>const { default: greet } = await afternoon.load("critical-dummy/testpackage1@1.0.0");
+console.log(greet("Afternoon")); // Hello, Afternoon!</code></pre>
+      <h3>Loader methods</h3>
+      <table class="table table-striped table-bordered">
+        <tbody>
+          <tr><th><code>afternoon.load(id, options?)</code></th><td>Resolve a package version and dynamically import its JavaScript module. Returns the module namespace.</td></tr>
+          <tr><th><code>afternoon.resolve(id, options?)</code></th><td>Return package metadata, the selected version, and its HTTPS entry URL without importing it.</td></tr>
+          <tr><th><code>afternoon.configure({ registry })</code></th><td>Change the Registry API base URL, for example when testing a separate registry deployment.</td></tr>
+          <tr><th><code>afternoon.clearCache()</code></th><td>Clear the loader's metadata and module-promise caches.</td></tr>
+        </tbody>
+      </table>
+      <p>Use <code>publisher/package</code> to load the latest published version, or append an exact version such as <code>@1.0.0</code>. You can also pass an exact version with <code>{ version: "1.0.0" }</code>.</p>
+      <h3>Package requirements and trust</h3>
+      <ul>
+        <li>The package entry must be an HTTPS-hosted browser-compatible ES module. The host must allow cross-origin requests.</li>
+        <li>Without an integrity value, the loader imports the entry URL directly. The browser resolves the module's own imports normally.</li>
+        <li>When a version has a Subresource Integrity value, the loader downloads and verifies the entry bytes before importing them from a Blob URL. Integrity-protected entries must be self-contained ES modules; relative imports from that Blob URL are not supported.</li>
+        <li>Loading a package executes its code in the page's JavaScript context. Only load packages and versions you trust.</li>
+      </ul>
     </template>
 
     <template v-else-if="active === 'packages'">
@@ -71,7 +94,7 @@ const active = computed(() => route.params.section || "overview");
       <h2>About Afternoon</h2>
       <p>Afternoon is a JavaScript-only package manager, but not dependent on Node.js at runtime. It is designed around a registry that discovers and resolves externally hosted JavaScript packages.</p>
       <h3>Current implementation</h3>
-      <p>The web interface, Worker API, and database schema are developed independently. Package publishing is available through the authenticated Publish application after GitHub Publisher is connected. The browser loader is not published yet.</p>
+      <p>The web interface, Worker API, database schema, and browser package loader are developed independently. Package publishing is available through the authenticated Publish application after GitHub Publisher is connected. The browser loader is available at https://afternoon.devs.surf/afternoon.js.</p>
       <h3>Package identifiers</h3>
       <p>Every package uses the <code>publisher/package</code> format.</p>
     </template>
