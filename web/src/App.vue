@@ -65,12 +65,17 @@ const secondaryItems = computed(() => {
   }
 
   if (route.path.startsWith("/docs")) {
+    const section = activeDocsSection.value;
     return [
-      { label: "Overview", to: "/docs", active: activeDocsSection.value === "overview" },
-      { label: "Browser usage", to: "/docs/browser", active: activeDocsSection.value === "browser" },
-      { label: "Package model", to: "/docs/packages", active: activeDocsSection.value === "packages" },
-      { label: "Publishing", to: "/docs/publishing", active: activeDocsSection.value === "publishing" },
-      { label: "Deployment", to: "/docs/deployment", active: activeDocsSection.value === "deployment" }
+      { label: "Overview", to: "/docs/overview", active: section === "overview" },
+      { label: "Guides", to: "/docs/guides", active: section === "guides" },
+      { label: "Packages", to: "/docs/packages", active: section === "packages" },
+      { label: "Loader", to: "/docs/loader", active: section === "loader" },
+      { label: "Publishing", to: "/docs/publishing", active: section === "publishing" },
+      { label: "Registry / API", to: "/docs/registry", active: section === "registry" },
+      { label: "Errors", to: "/docs/errors", active: section === "errors" },
+      { label: "Security", to: "/docs/security", active: section === "security" },
+      { label: "Internals", to: "/docs/internals", active: section === "internals" }
     ];
   }
 
