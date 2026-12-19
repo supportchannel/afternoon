@@ -242,7 +242,7 @@ async function currentSession(request, db) {
   const now = Math.floor(Date.now() / 1000);
   const row = await db.prepare(
     "SELECT s.id AS session_id, u.id, u.display_name, u.avatar_url, u.created_at, " +
-    "i.provider_username AS github_login " +
+    "i.provider_username AS github_login, i.provider_user_id AS github_user_id " +
     "FROM sessions s " +
     "INNER JOIN users u ON u.id = s.user_id " +
     "INNER JOIN auth_identities i ON i.user_id = u.id AND i.provider = 'github' " +
@@ -926,6 +926,401 @@ async function publisherGithubWebhook(request, env) {
   return json({ accepted: true }, 202, request, env);
 }
 
+
+function publisherPackageName(value) {
+  return typeof value === "string" &&
+    /^[a-z0-9][a-z0-9._-]{0,99}$/.test(value);
+}
+
+function publisherSemver(value) {
+  return typeof value === "string" &&
+    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/.test(value);
+}
+
+function publisherEntryUrl(value) {
+  if (typeof value !== "string" || value.length > 2048) return null;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+function publisherLicense(value) {
+  return typeof value === "string" &&
+    value.trim().length > 0 &&
+    value.trim().length <= 120 &&
+    /^[A-Za-z0-9.+() -]+$/.test(value.trim());
+}
+
+function publisherIntegrity(value) {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value !== "string" || value.length > 512) return undefined;
+  return /^sha(?:256|384|512)-[A-Za-z0-9+/]+={0,2}$/.test(value) ? value : undefined;
+}
+
+function publisherRepositoryName(value) {
+  if (typeof value !== "string" || value.length > 300) return null;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== "https:" || parsed.hostname.toLowerCase() !== "github.com" ||
+        parsed.username || parsed.password || parsed.search || parsed.hash) return null;
+    const parts = parsed.pathname.split("/").filter(Boolean);
+    if (parts.length !== 2) return null;
+    const owner = parts[0];
+    const repository = parts[1].replace(/\.git$/i, "");
+    if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38}[A-Za-z0-9])?$/.test(owner) ||
+        !/^[A-Za-z0-9_.-]{1,100}$/.test(repository) ||
+        repository === "." || repository === "..") return null;
+    return owner + "/" + repository;
+  } catch {
+    return null;
+  }
+}
+
+async function publisherReadJson(request) {
+  const contentType = request.headers.get("Content-Type") || "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return { error: "Send the package details as application/json." };
+  }
+  const declaredLength = Number(request.headers.get("Content-Length") || 0);
+  if (declaredLength > 16384) return { error: "The publishing request is too large." };
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).length > 16384) {
+    return { error: "The publishing request is too large." };
+  }
+  try {
+    const value = JSON.parse(raw);
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      return { error: "The publishing request must be a JSON object." };
+    }
+    return { value };
+  } catch {
+    return { error: "The publishing request contains invalid JSON." };
+  }
+}
+
+async function publisherAuthenticatedSession(request, env) {
+  if (!env.pm || await checkDatabase(env.pm) !== "ready") {
+    return { response: json({ error: "The Afternoon account database is not ready." }, 503, request, env) };
+  }
+  try {
+    const session = await currentSession(request, env.pm);
+    if (!session) {
+      return { response: json({ error: "Sign in to Afternoon before publishing." }, 401, request, env) };
+    }
+    return { session };
+  } catch {
+    return { response: json({ error: "The Afternoon account session could not be verified." }, 503, request, env) };
+  }
+}
+
+async function publisherFindRepository(db, userId, fullName) {
+  return db.prepare(
+    "SELECT r.repository_id, r.installation_id, r.full_name, r.owner_login, " +
+    "r.default_branch, r.is_private, r.is_archived, i.account_login, i.account_type " +
+    "FROM publisher_repositories r " +
+    "INNER JOIN publisher_installations i ON i.installation_id = r.installation_id " +
+    "WHERE i.user_id = ? AND i.suspended_at IS NULL AND lower(r.full_name) = lower(?) " +
+    "ORDER BY i.updated_at DESC LIMIT 1"
+  ).bind(userId, fullName).first();
+}
+
+async function publisherVerifyRepository(env, linkedRepository) {
+  if (!linkedRepository || linkedRepository.is_archived) {
+    return { error: "The selected repository is not available for publishing.", status: 403 };
+  }
+  const parts = linkedRepository.full_name.split("/");
+  if (parts.length !== 2) {
+    return { error: "The linked GitHub repository has an invalid identifier.", status: 409 };
+  }
+
+  try {
+    const appJwt = await publisherAppJwt(env);
+    const tokenData = await publisherGithubApi(
+      "/app/installations/" + Number(linkedRepository.installation_id) + "/access_tokens",
+      appJwt,
+      "POST",
+      { repositories: [parts[1]] }
+    );
+    if (!tokenData || !tokenData.token) {
+      return { error: "GitHub did not issue a repository access token.", status: 502 };
+    }
+
+    const repository = await publisherGithubApi(
+      "/repos/" + encodeURIComponent(parts[0]) + "/" + encodeURIComponent(parts[1]),
+      tokenData.token
+    );
+    if (!repository || Number(repository.id) !== Number(linkedRepository.repository_id) ||
+        String(repository.full_name).toLowerCase() !== linkedRepository.full_name.toLowerCase() ||
+        repository.archived) {
+      return { error: "GitHub could not confirm access to the linked repository.", status: 403 };
+    }
+
+    const branch = typeof repository.default_branch === "string" && repository.default_branch
+      ? repository.default_branch
+      : null;
+    if (!branch) {
+      return { error: "GitHub did not return a default branch for this repository.", status: 409 };
+    }
+
+    const commit = await publisherGithubApi(
+      "/repos/" + encodeURIComponent(parts[0]) + "/" + encodeURIComponent(parts[1]) +
+        "/commits/" + encodeURIComponent(branch),
+      tokenData.token
+    );
+    if (!commit || !/^[0-9a-f]{40}$/i.test(String(commit.sha || ""))) {
+      return { error: "GitHub could not verify the repository's latest commit.", status: 502 };
+    }
+    return { repository, branch, sourceCommit: commit.sha };
+  } catch {
+    return {
+      error: "Afternoon could not verify this repository through GitHub Publisher. Check the installation and its repository access.",
+      status: 502
+    };
+  }
+}
+
+async function publisherGithubStatus(request, env) {
+  if (!env.pm || await checkPublisherDatabase(env.pm) !== "ready") {
+    return json({ error: "The Publisher database migration is not applied." }, 503, request, env);
+  }
+  const auth = await publisherAuthenticatedSession(request, env);
+  if (auth.response) return auth.response;
+
+  const result = await env.pm.prepare(
+    "SELECT i.installation_id, i.account_login, i.account_type, i.repository_selection, " +
+    "i.suspended_at, r.repository_id, r.full_name, r.owner_login, r.is_private, " +
+    "r.default_branch, r.is_archived " +
+    "FROM publisher_installations i " +
+    "LEFT JOIN publisher_repositories r ON r.installation_id = i.installation_id " +
+    "WHERE i.user_id = ? ORDER BY i.account_login COLLATE NOCASE, r.full_name COLLATE NOCASE"
+  ).bind(auth.session.id).all();
+
+  const installations = new Map();
+  for (const row of result.results || []) {
+    const key = String(row.installation_id);
+    if (!installations.has(key)) {
+      installations.set(key, {
+        id: Number(row.installation_id),
+        account: row.account_login,
+        account_type: row.account_type,
+        suspended: Boolean(row.suspended_at),
+        repository_selection: row.repository_selection,
+        repositories: []
+      });
+    }
+    if (row.repository_id !== null && row.repository_id !== undefined) {
+      installations.get(key).repositories.push({
+        id: Number(row.repository_id),
+        full_name: row.full_name,
+        owner: row.owner_login,
+        private: Boolean(row.is_private),
+        default_branch: row.default_branch,
+        archived: Boolean(row.is_archived)
+      });
+    }
+  }
+
+  const values = Array.from(installations.values());
+  return json({
+    authenticated: true,
+    publisher_app: "afternoon-publisher",
+    connected: values.some((item) => !item.suspended),
+    installations: values
+  }, 200, request, env);
+}
+
+async function publisherMyPackages(request, env) {
+  const auth = await publisherAuthenticatedSession(request, env);
+  if (auth.response) return auth.response;
+
+  const result = await env.pm.prepare(
+    "SELECT p.id, p.owner, p.name, p.description, p.visibility, p.tags, " +
+    "p.repository_url, p.reviewed_at, p.verified_at, p.created_at, p.updated_at, " +
+    "(SELECT v.version FROM versions v WHERE v.package_id = p.id " +
+    "ORDER BY v.published_at DESC LIMIT 1) AS latest_version " +
+    "FROM packages p WHERE lower(p.owner) = lower(?) " +
+    "ORDER BY p.name COLLATE NOCASE"
+  ).bind(auth.session.github_login).all();
+  return json({
+    packages: (result.results || []).map(packageRecord)
+  }, 200, request, env);
+}
+
+function publisherPublishFields(body) {
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const description = typeof body.description === "string" ? body.description.trim() : "";
+  const version = typeof body.version === "string" ? body.version.trim() : "";
+  const entryUrl = publisherEntryUrl(body.entry_url);
+  const license = typeof body.license === "string" ? body.license.trim() : "";
+  const integrity = publisherIntegrity(body.integrity);
+  if (!publisherPackageName(name)) return { error: "Package name must use lowercase letters, numbers, dots, underscores, or hyphens." };
+  if (description.length > 280) return { error: "Package description must be 280 characters or fewer." };
+  if (!publisherSemver(version)) return { error: "Enter a valid semantic version such as 1.0.0." };
+  if (!entryUrl) return { error: "Entry file must be a valid HTTPS URL." };
+  if (!publisherLicense(license)) return { error: "Enter a valid license identifier such as MIT or Apache-2.0." };
+  if (integrity === undefined) return { error: "Integrity must be a valid SHA-256, SHA-384, or SHA-512 Subresource Integrity value." };
+  return { name, description, version, entryUrl, license, integrity };
+}
+
+async function publisherCreatePackage(request, env) {
+  if (request.headers.get("Origin") !== appOrigin(env)) {
+    return json({ error: "Invalid request origin." }, 403, request, env);
+  }
+  if (!env.pm || await checkPublisherDatabase(env.pm) !== "ready") {
+    return json({ error: "The Publisher database migration is not applied." }, 503, request, env);
+  }
+  const auth = await publisherAuthenticatedSession(request, env);
+  if (auth.response) return auth.response;
+  const parsed = await publisherReadJson(request);
+  if (parsed.error) return json({ error: parsed.error }, 400, request, env);
+
+  const fields = publisherPublishFields(parsed.value);
+  if (fields.error) return json({ error: fields.error }, 400, request, env);
+  const repositoryName = publisherRepositoryName(parsed.value.repository_url);
+  if (!repositoryName) {
+    return json({ error: "Select a valid GitHub repository URL." }, 400, request, env);
+  }
+  const linked = await publisherFindRepository(env.pm, auth.session.id, repositoryName);
+  if (!linked) {
+    return json({ error: "Connect this repository to Afternoon Publisher before publishing." }, 403, request, env);
+  }
+  const verified = await publisherVerifyRepository(env, linked);
+  if (verified.error) return json({ error: verified.error }, verified.status, request, env);
+
+  const owner = String(auth.session.github_login || "");
+  if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38}[A-Za-z0-9])?$/.test(owner)) {
+    return json({ error: "The connected GitHub account cannot be used as a package namespace." }, 409, request, env);
+  }
+
+  const now = new Date().toISOString();
+  const packageId = "pkg_" + randomToken(12);
+  const versionId = "ver_" + randomToken(12);
+  const repositoryUrl = "https://github.com/" + linked.full_name;
+  try {
+    await env.pm.batch([
+      env.pm.prepare(
+        "INSERT INTO packages " +
+        "(id, owner, name, description, visibility, repository_url, repository_ref, tags, verified_at, verified_github_user_id) " +
+        "VALUES (?, ?, ?, ?, 'public', ?, ?, '[]', ?, ?)"
+      ).bind(
+        packageId, owner, fields.name, fields.description, repositoryUrl,
+        verified.branch, now, auth.session.github_user_id
+      ),
+      env.pm.prepare(
+        "INSERT INTO versions (id, package_id, version, entry_url, integrity, license, source_commit) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?)"
+      ).bind(
+        versionId, packageId, fields.version, fields.entryUrl, fields.integrity,
+        fields.license, verified.sourceCommit
+      )
+    ]);
+  } catch {
+    return json({
+      error: "This package or version already exists in your namespace."
+    }, 409, request, env);
+  }
+
+  return json({
+    published: true,
+    package: {
+      id: packageId,
+      owner,
+      name: fields.name,
+      description: fields.description,
+      repository_url: repositoryUrl,
+      repository_ref: verified.branch,
+      verified_at: now
+    },
+    version: {
+      id: versionId,
+      version: fields.version,
+      entry_url: fields.entryUrl,
+      integrity: fields.integrity,
+      license: fields.license,
+      source_commit: verified.sourceCommit
+    }
+  }, 201, request, env);
+}
+
+async function publisherPublishVersion(request, env, owner, name) {
+  if (request.headers.get("Origin") !== appOrigin(env)) {
+    return json({ error: "Invalid request origin." }, 403, request, env);
+  }
+  if (!env.pm || await checkPublisherDatabase(env.pm) !== "ready") {
+    return json({ error: "The Publisher database migration is not applied." }, 503, request, env);
+  }
+  const auth = await publisherAuthenticatedSession(request, env);
+  if (auth.response) return auth.response;
+  if (String(owner).toLowerCase() !== String(auth.session.github_login || "").toLowerCase()) {
+    return json({ error: "You can only publish versions in your own namespace." }, 403, request, env);
+  }
+  const packageName = decodeURIComponent(name);
+  const parsed = await publisherReadJson(request);
+  if (parsed.error) return json({ error: parsed.error }, 400, request, env);
+
+  const version = typeof parsed.value.version === "string" ? parsed.value.version.trim() : "";
+  const entryUrl = publisherEntryUrl(parsed.value.entry_url);
+  const license = typeof parsed.value.license === "string" ? parsed.value.license.trim() : "";
+  const integrity = publisherIntegrity(parsed.value.integrity);
+  if (!publisherSemver(version)) return json({ error: "Enter a valid semantic version such as 1.0.0." }, 400, request, env);
+  if (!entryUrl) return json({ error: "Entry file must be a valid HTTPS URL." }, 400, request, env);
+  if (!publisherLicense(license)) return json({ error: "Enter a valid license identifier such as MIT or Apache-2.0." }, 400, request, env);
+  if (integrity === undefined) return json({ error: "Integrity must be a valid SHA-256, SHA-384, or SHA-512 Subresource Integrity value." }, 400, request, env);
+
+  const pkg = await env.pm.prepare(
+    "SELECT id, owner, name, repository_url FROM packages " +
+    "WHERE lower(owner) = lower(?) AND lower(name) = lower(?) LIMIT 1"
+  ).bind(auth.session.github_login, packageName).first();
+  if (!pkg) return json({ error: "Package not found in your namespace." }, 404, request, env);
+
+  const repositoryName = publisherRepositoryName(pkg.repository_url);
+  if (!repositoryName) {
+    return json({ error: "The package does not have a valid linked GitHub repository." }, 409, request, env);
+  }
+  const linked = await publisherFindRepository(env.pm, auth.session.id, repositoryName);
+  if (!linked) {
+    return json({ error: "The package repository is no longer connected to your Afternoon account." }, 403, request, env);
+  }
+  const verified = await publisherVerifyRepository(env, linked);
+  if (verified.error) return json({ error: verified.error }, verified.status, request, env);
+
+  const now = new Date().toISOString();
+  const versionId = "ver_" + randomToken(12);
+  try {
+    await env.pm.batch([
+      env.pm.prepare(
+        "INSERT INTO versions (id, package_id, version, entry_url, integrity, license, source_commit) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?)"
+      ).bind(
+        versionId, pkg.id, version, entryUrl, integrity, license, verified.sourceCommit
+      ),
+      env.pm.prepare(
+        "UPDATE packages SET repository_ref = ?, verified_at = ?, verified_github_user_id = ?, " +
+        "updated_at = CURRENT_TIMESTAMP WHERE id = ?"
+      ).bind(verified.branch, now, auth.session.github_user_id, pkg.id)
+    ]);
+  } catch {
+    return json({ error: "This version has already been published for this package." }, 409, request, env);
+  }
+
+  return json({
+    published: true,
+    package: { owner: pkg.owner, name: pkg.name, repository_url: pkg.repository_url },
+    version: {
+      id: versionId,
+      version,
+      entry_url: entryUrl,
+      integrity,
+      license,
+      source_commit: verified.sourceCommit
+    }
+  }, 201, request, env);
+}
+
 async function authMe(request, env) {
   if (!env.pm) return json({ error: "Account database is not configured." }, 503, request, env);
   try {
@@ -1006,6 +1401,11 @@ export default {
       return publisherGithubInstall(request, env);
     }
 
+    if (url.pathname === "/publisher/github/status") {
+      if (request.method !== "GET") return json({ error: "Method not allowed." }, 405, request, env, { Allow: "GET" });
+      return publisherGithubStatus(request, env);
+    }
+
     if (url.pathname === "/publisher/github/setup") {
       if (request.method !== "GET") return json({ error: "Method not allowed." }, 405, request, env, { Allow: "GET" });
       return publisherGithubSetup(request, env, url);
@@ -1029,6 +1429,28 @@ export default {
         database,
         publisher_database: publisherDatabase
       }, database === "ready" ? 200 : 503, request, env);
+    }
+
+    if (url.pathname === "/v1/my/packages") {
+      if (request.method !== "GET") return json({ error: "Method not allowed." }, 405, request, env, { Allow: "GET" });
+      return publisherMyPackages(request, env);
+    }
+
+    if (url.pathname === "/v1/packages" && request.method === "POST") {
+      return publisherCreatePackage(request, env);
+    }
+
+    const publisherVersionMatch = url.pathname.match(/^\/v1\/packages\/([^/]+)\/([^/]+)\/versions$/);
+    if (publisherVersionMatch && request.method === "POST") {
+      let publisherOwner;
+      let publisherName;
+      try {
+        publisherOwner = decodeURIComponent(publisherVersionMatch[1]);
+        publisherName = publisherVersionMatch[2];
+      } catch {
+        return json({ error: "Invalid package identifier." }, 400, request, env);
+      }
+      return publisherPublishVersion(request, env, publisherOwner, publisherName);
     }
 
     if (!url.pathname.startsWith("/v1/")) return notFound(request, env);
