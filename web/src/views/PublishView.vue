@@ -302,16 +302,40 @@ onMounted(loadPublisher);
 
         <form @submit.prevent="submitPublication">
           <div class="control-group">
-            <label class="control-label" for="publish-mode">Publication</label>
+            <label class="control-label">Publication action</label>
             <div class="controls">
-              <select id="publish-mode" v-model="mode" class="input-xlarge">
-                <option value="new">Register a new package</option>
-                <option value="version" :disabled="packages.length === 0">Publish a new version</option>
-              </select>
+              <div class="btn-group" role="group" aria-label="Choose a publication action">
+                <button
+                  class="btn"
+                  :class="{ 'btn-primary': mode === 'new' }"
+                  type="button"
+                  :aria-pressed="mode === 'new'"
+                  @click="mode = 'new'"
+                >
+                  New package
+                </button>
+                <button
+                  class="btn"
+                  :class="{ 'btn-primary': mode === 'version' }"
+                  type="button"
+                  :disabled="packages.length === 0"
+                  :aria-pressed="mode === 'version'"
+                  @click="mode = 'version'"
+                >
+                  Publish new version
+                </button>
+              </div>
+              <p v-if="mode === 'new'" class="help-block">
+                Register a package and publish its initial version. This creates a new package in your namespace.
+              </p>
+              <p v-else class="help-block">
+                Add a version to an existing package. Its package identity and earlier versions remain unchanged.
+              </p>
             </div>
           </div>
 
           <template v-if="mode === 'new'">
+            <h3>New package registration</h3>
             <div class="control-group">
               <label class="control-label">Package namespace</label>
               <div class="controls">
@@ -347,6 +371,7 @@ onMounted(loadPublisher);
           </template>
 
           <template v-else>
+            <h3>Existing package version update</h3>
             <div class="control-group">
               <label class="control-label" for="existing-package">Package</label>
               <div class="controls">
@@ -361,7 +386,7 @@ onMounted(loadPublisher);
           </template>
 
           <div class="control-group">
-            <label class="control-label" for="publish-version">Version</label>
+            <label class="control-label" for="publish-version">{{ mode === "new" ? "Initial version" : "New version" }}</label>
             <div class="controls">
               <input id="publish-version" v-model="form.version" class="input-xlarge" type="text" maxlength="128" placeholder="1.0.0" required>
               <p class="help-block">Use semantic versioning, for example 1.0.0.</p>
@@ -393,7 +418,7 @@ onMounted(loadPublisher);
 
           <div class="form-actions">
             <button class="btn btn-primary" type="submit" :disabled="publishing || !repositories.length || (mode === 'version' && !selectedPackage)">
-              {{ publishing ? "Publishing…" : mode === "new" ? "Register and publish" : "Publish version" }}
+              {{ publishing ? "Publishing…" : mode === "new" ? "Register package and publish initial version" : "Publish new version" }}
             </button>
           </div>
         </form>
