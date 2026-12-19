@@ -27,7 +27,7 @@ The browser runtime is maintained at `web/public/afternoon.js` and is served fro
 
 `https://afternoon.devs.surf/afternoon.js`
 
-Load the script in a browser page, then call `afternoon.load("publisher/package")` to resolve and import a published ES module. See the browser documentation in the web application for version selection, integrity verification, and package requirements.
+Load the script in a browser page, then call `afternoon.load("publisher/package")` to synchronously resolve and execute a published classic browser script. Use `afternoon.loadModule("publisher/package")` for asynchronous ES module loading. The blocking loader is experimental because synchronous XHR can freeze the page; see the browser documentation for its restrictions.
 
 ## Cloudflare Workers
 
