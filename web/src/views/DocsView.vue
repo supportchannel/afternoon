@@ -30,7 +30,7 @@ const active = computed(() => route.params.section || "overview");
           <tr><th>Visibility</th><td>Controls whether the package is public in the registry. Visibility does not automatically create a tag.</td></tr>
           <tr><th>Public</th><td>An explicit tag. A public package can remain untagged until a tag is assigned.</td></tr>
           <tr><th>Reviewed</th><td>Indicates that an operator review record exists.</td></tr>
-          <tr><th>Verified</th><td>Indicates that the publisher currently has write permission to the linked GitHub repository.</td></tr>
+          <tr><th>Verified</th><td>Indicates that Afternoon Publisher successfully confirmed access to the package's linked GitHub repository during publication.</td></tr>
         </tbody>
       </table>
       <h3>Status lights</h3>
@@ -41,6 +41,20 @@ const active = computed(() => route.params.section || "overview");
           <tr><th>Red</th><td>An error state.</td></tr>
         </tbody>
       </table>
+    </template>
+
+    <template v-else-if="active === 'publishing'">
+      <h2>Publishing packages</h2>
+      <p>Publish is an authenticated application. Sign in to Afternoon, connect GitHub Publisher, and select the source repositories the App should be able to read.</p>
+      <ol>
+        <li>Install Afternoon Publisher from the Publish page. The installation is associated with the currently signed-in Afternoon account.</li>
+        <li>Select a repository that is available to that installation. Afternoon verifies the installation's access and reads the repository's default branch commit.</li>
+        <li>Register a package using a lowercase package name, an HTTPS JavaScript entry URL, a semantic version, and a license identifier.</li>
+        <li>Publish later versions from the same Afternoon namespace. The package's linked repository must remain connected.</li>
+      </ol>
+      <p>The package namespace is derived from the GitHub username connected to the Afternoon account. For example, a package named <code>library</code> becomes <code>publisher/library</code>.</p>
+      <p>Afternoon stores the metadata and external entry URL. It does not upload, host, or modify the package's JavaScript file or GitHub repository. The Publisher App has read-only repository permissions.</p>
+      <p>Subresource Integrity is optional. When supplied, use a valid SHA-256, SHA-384, or SHA-512 SRI value.</p>
     </template>
 
     <template v-else-if="active === 'deployment'">
@@ -57,7 +71,7 @@ const active = computed(() => route.params.section || "overview");
       <h2>About Afternoon</h2>
       <p>Afternoon is a JavaScript-only package manager, but not dependent on Node.js at runtime. It is designed around a registry that discovers and resolves externally hosted JavaScript packages.</p>
       <h3>Current implementation</h3>
-      <p>The web interface, Worker API, and database schema are being developed independently. Package publishing and the browser loader are not available yet.</p>
+      <p>The web interface, Worker API, and database schema are developed independently. Package publishing is available through the authenticated Publish application after GitHub Publisher is connected. The browser loader is not published yet.</p>
       <h3>Package identifiers</h3>
       <p>Every package uses the <code>publisher/package</code> format.</p>
     </template>
