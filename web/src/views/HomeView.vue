@@ -30,12 +30,12 @@ onMounted(async () => {
 <template>
   <div class="page-header" id="overview">
     <h1>Afternoon <small>JavaScript package registry</small></h1>
-    <p class="lead">Discover, publish, and distribute JavaScript packages for the software you build.</p>
+    <p class="lead">Publish JavaScript packages for interfaces, animations, visual experiences, libraries, and the software you build.</p>
   </div>
 
   <section class="well well-large">
     <h2>Find a JavaScript package</h2>
-    <p>Search the registry by package ID or publisher. Packages can provide libraries, frameworks, SDKs, UI components, utilities, and more.</p>
+    <p>Search the registry by package ID or publisher. Packages can provide complete interfaces, components, animation systems, visual effects, frameworks, SDKs, utilities, and more.</p>
     <form class="form-search package-search" @submit.prevent="search">
       <div class="input-append">
         <input v-model="query" class="span8 search-query" type="search" placeholder="publisher/package" aria-label="Search packages">
