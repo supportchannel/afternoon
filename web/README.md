@@ -1,6 +1,6 @@
 # Afternoon Web
 
-Vue 3 + Vite frontend for Afternoon, a general-purpose JavaScript package registry and publishing service. The site provides package discovery, publisher workflows, and technical documentation; it is not a console-script or logging-package directory.
+Vue 3 + Vite frontend for Afternoon, a general-purpose JavaScript package registry and publishing service. The site provides package discovery, publisher workflows, and technical documentation.
 
 ## Local development
 
