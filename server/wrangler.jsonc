@@ -7,7 +7,9 @@
   "keep_vars": true,
   "vars": {
     "APP_ORIGIN": "https://afternoon.devs.surf",
-    "GITHUB_CLIENT_ID": "Iv23lijTc33LdtOLEHys"
+    "GITHUB_CLIENT_ID": "Iv23lijTc33LdtOLEHys",
+    "GITHUB_PUBLISHER_APP_ID": "6293528",
+    "GITHUB_PUBLISHER_APP_SLUG": "afternoon-publisher"
   },
   "secrets_store_secrets": [
     {
