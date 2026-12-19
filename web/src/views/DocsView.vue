@@ -17,7 +17,7 @@ const active = computed(() => route.params.section || "overview");
       <p>Load the browser runtime once. <code>afternoon.load()</code> is the experimental blocking loader: it resolves the package, downloads its entry, verifies supported integrity metadata, executes a classic browser script, and returns only after script execution finishes.</p>
       <pre><code>&lt;script src="https://afternoon.devs.surf/afternoon.js"&gt;&lt;/script&gt;
 &lt;script&gt;
-  afternoon.load("critical-dummy/testpackage1@1.0.0");
+  afternoon.load("critical-dummy/testpackage1@1.0.1");
   greet("Afternoon");
 &lt;/script&gt;</code></pre>
       <h3>Blocking and module loading</h3>
