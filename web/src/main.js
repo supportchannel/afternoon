@@ -12,9 +12,34 @@ import "./style.css";
 const router = createRouter({
   history: createWebHistory(),
   scrollBehavior(to, from, savedPosition) {
-    if (to.hash) return { el: to.hash };
-    if (savedPosition) return savedPosition;
-    return { top: 0 };
+    return new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        if (to.hash) {
+          resolve({ el: to.hash });
+          return;
+        }
+
+        const scrollArea = document.querySelector(".afternoon-scroll-area");
+        const usesInnerScroll = scrollArea && getComputedStyle(scrollArea).position === "fixed";
+
+        if (savedPosition) {
+          if (usesInnerScroll) {
+            scrollArea.scrollTo({ top: savedPosition.top, left: savedPosition.left, behavior: "auto" });
+          } else {
+            window.scrollTo({ top: savedPosition.top, left: savedPosition.left, behavior: "auto" });
+          }
+          resolve(false);
+          return;
+        }
+
+        if (usesInnerScroll) {
+          scrollArea.scrollTo({ top: 0, left: 0, behavior: "auto" });
+        } else {
+          window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+        }
+        resolve(false);
+      });
+    });
   },
   routes: [
     { path: "/", component: HomeView },
