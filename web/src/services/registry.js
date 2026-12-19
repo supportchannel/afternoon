@@ -7,11 +7,15 @@ export class RegistryUnavailableError extends Error {
   }
 }
 
-async function request(path) {
+async function request(path, options = {}) {
   if (!apiBase) throw new RegistryUnavailableError();
 
   const response = await fetch(`${apiBase}${path}`, {
-    headers: { Accept: "application/json" },
+    ...options,
+    headers: {
+      Accept: "application/json",
+      ...(options.headers || {})
+    },
     credentials: "same-origin",
     cache: "no-store"
   });
@@ -39,6 +43,33 @@ export async function getPackages({ query = "", limit = 30 } = {}) {
 
 export async function getPackage(owner, name) {
   return request(`/v1/packages/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`);
+}
+
+
+export async function getPublisherStatus() {
+  return request("/publisher/github/status");
+}
+
+export async function getMyPackages() {
+  const data = await request("/v1/my/packages");
+  return Array.isArray(data.packages) ? data.packages : [];
+}
+
+export async function createPackage(payload) {
+  return request("/v1/packages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function publishPackageVersion(owner, name, payload) {
+  const path = `/v1/packages/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/versions`;
+  return request(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
 }
 
 export function hasRegistryEndpoint() {
