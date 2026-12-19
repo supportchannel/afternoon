@@ -63,7 +63,7 @@ const sections = [
         summary: "Load an existing package from a browser page.",
         blocks: [
           h("1. Load the runtime"),
-          code("HTML", '<script src="https://afternoon.devs.surf/afternoon.js"><\\/script>'),
+          code("HTML", '<script src="https://afternoon.devs.surf/afternoon.js"><\/script>'),
           h("2. Load a classic-script package"),
           code("JavaScript", 'const result = afternoon.load("critical-dummy/testpackage1@1.0.1");\nconsole.log(result);'),
           p("The blocking loader returns a result after the classic script has executed. Package APIs are exposed according to the package author's entry script."),
@@ -76,7 +76,7 @@ const sections = [
         id: "browser-integration", title: "Browser integration", status: "experimental",
         summary: "Include the loader and choose the matching loading method.",
         blocks: [
-          code("HTML", '<script src="https://afternoon.devs.surf/afternoon.js"><\\/script>'),
+          code("HTML", '<script src="https://afternoon.devs.surf/afternoon.js"><\/script>'),
           p("The loader exposes a global object named afternoon. Include it before calling its methods. The runtime is browser-native and does not require Node.js."),
           h("Choosing a method"),
           table(["Method", "Behavior"], [
@@ -167,7 +167,7 @@ const sections = [
         id: "loader-overview", title: "Loader overview", status: "stable",
         summary: "The browser runtime exposes a small global API.",
         blocks: [
-          code("Loader URL", '<script src="https://afternoon.devs.surf/afternoon.js"><\\/script>'),
+          code("Loader URL", '<script src="https://afternoon.devs.surf/afternoon.js"><\/script>'),
           table(["Method", "Description"], [
             ["load(identifier, options?)", "Blocking classic-script loading."],
             ["loadModule(identifier, options?)", "Asynchronous ES module import."],
@@ -182,7 +182,7 @@ const sections = [
         id: "installation", title: "Installation", status: "stable",
         summary: "Include the browser loader in a web page.",
         blocks: [
-          code("HTML", '<script src="https://afternoon.devs.surf/afternoon.js"><\\/script>'),
+          code("HTML", '<script src="https://afternoon.devs.surf/afternoon.js"><\/script>'),
           p("No package installation step is required for browser use. Load the script from the official Afternoon domain before using the global API."),
           note("Pinning and self-hosting a reviewed loader copy may be appropriate for production applications that require controlled client-side dependencies.", "info")
         ]
