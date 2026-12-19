@@ -53,6 +53,11 @@ async function loadPublisher() {
   pageState.value = "loading";
   await refreshCurrentUser();
 
+  if (authStatus.value === "unavailable") {
+    error.value = "The Afternoon account service is unavailable.";
+    pageState.value = "error";
+    return;
+  }
   if (authStatus.value !== "authenticated") {
     pageState.value = "signed-out";
     return;
