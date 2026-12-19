@@ -625,7 +625,7 @@ const developManuals = {
     label: "Classic Script",
     description: "Write, test, and maintain Classic Script code.",
     pages: [
-      {id:"overview",title:"DevelopaScript overview",summary:"The Classic Script package development handbook.",status:"stable",blocks:[p("This handbook covers the entry script, project structure, public global API, dependencies, runtime behavior, testing, and publication preparation."),list("Choose a distinctive public namespace.", "Write browser-compatible JavaScript without top-level import/export declarations.", "Keep implementation details inside a closure or factory.", "Test the exact built entry in a clean browser page.", "Publish a new version whenever the entry bytes change."),note("Classic Script describes the execution format, not the purpose or scale of a package.","info")]},
+      {id:"overview",title:"Development overview",summary:"The Classic Script development handbook.",status:"stable",blocks:[p("This handbook covers the entry script, project structure, public global API, dependencies, runtime behavior, testing, and publication preparation."),list("Choose a distinctive public namespace.", "Write browser-compatible JavaScript without top-level import/export declarations.", "Keep implementation details inside a closure or factory.", "Test the exact built entry in a clean browser page.", "Publish a new version whenever the entry bytes change."),note("Classic Script describes the execution format, not the purpose or scale of a package.","info")]},
       {id:"structure",title:"Project structure",summary:"Organize source files and the published entry.",status:"stable",blocks:[code("Example repository",'my-package/\n├── src/\n│   ├── index.js\n│   └── (some file you need)\n├── dist/\n│   └── (package name).js\n├── package.json\n└── README.md'),p("Afternoon does not require this repository layout. The important file is the final browser-ready entry referenced by the published version's entry URL."),p("If your source is split across multiple files, combine or otherwise prepare the required code before publication. Afternoon does not currently bundle files or resolve script dependencies.") ]},
       {id:"entry-script",title:"Entry script",summary:"Write the exact script file that consumers will load.",status:"stable",blocks:[code("afternoon.js",'(function (global) {\n  "use strict";\n  function greet(name) { return "Hello, " + (name || "world") + "!"; }\n  global.myPackage = Object.freeze({ greet: greet });\n})(globalThis);'),p("The entry should initialize the public API predictably. Avoid doing expensive work merely because the script was evaluated; expose methods that consumers can call when needed."),note("Do not place top-level import or export declarations in a Classic Script entry. Those declarations require module parsing.","warning")]},
       {id:"global-api",title:"Global API and namespacing",summary:"Expose a stable API while minimizing global collisions.",status:"stable",blocks:[code("Namespace pattern",'(function (global) {\n  "use strict";\n  if (global.myPackage) throw new Error("myPackage already exists");\n  const internalState = new Map();\n  function set(key, value) { internalState.set(key, value); }\n  function get(key) { return internalState.get(key); }\n  global.myPackage = Object.freeze({ set: set, get: get });\n})(globalThis);'),list("Use one distinctive namespace instead of many unrelated globals.", "Keep private implementation state inside a closure.", "Document the public methods, arguments, return values, and errors.", "Define whether loading the same entry twice is supported."),p("Object.freeze() prevents ordinary changes to the exposed object's properties; it does not make the package secure or hide all implementation details.")]},
@@ -638,7 +638,7 @@ const developManuals = {
     label: "ECMAScript Modules (ESM)",
     description: "Write, test, and maintain ECMAScript modules.",
     pages: [
-      {id:"overview",title:"DevelopaScript overview",summary:"The ECMAScript Module package development handbook.",status:"stable",blocks:[p("This handbook covers module structure, entry selection, exports, imports, dependencies, runtime compatibility, testing, and publication preparation."),list("Choose the exact module entry consumers will load.", "Define intentional named and default exports.", "Keep internal implementation separate from the public entry.", "Check all import specifiers against the current loader's behavior.", "Test the published entry through afternoon.loadModule()."),note("Classic Scripts and ES modules are both JavaScript. Their parsing, scope, dependency loading, and API exposure differ.","info")]},
+      {id:"overview",title:"Development overview",summary:"The ECMAScript Module development handbook.",status:"stable",blocks:[p("This handbook covers module structure, entry selection, exports, imports, dependencies, runtime compatibility, testing, and publication preparation."),list("Choose the exact module entry consumers will load.", "Define intentional named and default exports.", "Keep internal implementation separate from the public entry.", "Check all import specifiers against the current loader's behavior.", "Test the published entry through afternoon.loadModule()."),note("Classic Scripts and ES modules are both JavaScript. Their parsing, scope, dependency loading, and API exposure differ.","info")]},
       {id:"structure",title:"Module structure and entry point",summary:"Organize modules around a clear public entry.",status:"stable",blocks:[code("Example repository",'my-package/\n├── src/\n│   ├── index.js\n│   └── (some file you need)\n├── dist/\n│   └── (package name).js\n├── package.json\n└── README.md'),code("Entry module",'export { createClient } from "./client.js";\nexport { VERSION } from "./constants.js";'),p("This is a source organization convention, not an automatic Afternoon resolution rule. The published version points to one explicit entry URL; package.json fields such as main, module, and exports are not automatically selected.")]},
       {id:"exports",title:"Named and default exports",summary:"Design the public module namespace.",status:"stable",blocks:[code("Named exports",'export function createClient(options = {}) {\n  return { name: options.name || "Afternoon" };\n}\nexport const VERSION = "1.0.0";'),code("Default export",'export default function createClient() { return { ready: true }; }'),code("Consumer",'const pkg = await afternoon.loadModule("publisher/package@1.0.0");\nconst client = pkg.createClient();\nconst primary = pkg.default;'),p("Named exports and the default export become properties of the returned module namespace. Document which bindings form the supported public API.")]},
       {id:"imports",title:"Imports and module graph",summary:"Understand current import-resolution constraints.",status:"stable",blocks:[code("Module imports",'import { helper } from "./helper.js";\nimport feature from "./feature.js";'),p("The current loader verifies the selected entry bytes and imports them through a Blob URL. Relative imports from that Blob URL may not resolve like imports from a normal hosted module URL."),note("Do not assume relative imports, bare package specifiers, import maps, or transitive Afternoon imports work in the current loader. A bundled self-contained module is the safer current approach; test the exact published entry.","warning")]},
@@ -670,6 +670,7 @@ const resolvedRoute = computed(() => {
   return { section: rawSection, page };
 });
 const isPackageChooser = computed(() => route.params.section === "packages" && !route.params.page);
+const isDevelopChooser = computed(() => route.params.section === "develop" && !route.params.page);
 const isSpecification = computed(() => route.params.section === "packages" && route.params.page === "specification");
 const packageFormat = computed(() => route.params.section === "packages" && ["classic", "ecmascript"].includes(route.params.page) ? route.params.page : "");
 const developFormat = computed(() => route.params.section === "develop" && ["classic", "ecmascript"].includes(route.params.page) ? route.params.page : "");
@@ -751,6 +752,29 @@ function statusLabel(status) {
       <div class="span6"><RouterLink class="btn btn-large btn-block" to="/docs/develop/ecmascript">ECMAScript development</RouterLink></div>
     </div>
   </div>
+
+  <template v-else-if="isDevelopChooser">
+    <div class="page-header">
+      <h2>Script Development</h2>
+    </div>
+    <p>Choose a JavaScript format to open its independent development handbook.</p>
+    <div class="row-fluid">
+      <div class="span6">
+        <h3>Classic Script</h3>
+        <p>Author browser scripts with a public global API and classic script execution.</p>
+      </div>
+      <div class="span6">
+        <h3>ECMAScript Modules</h3>
+        <p>Author JavaScript modules with module scope, imports, and exports.</p>
+      </div>
+    </div>
+    <div class="row-fluid">
+      <div class="span6"><RouterLink class="btn btn-large btn-block" to="/docs/develop/classic">Classic Script development</RouterLink></div>
+      <div class="span6"><RouterLink class="btn btn-large btn-block" to="/docs/develop/ecmascript">ECMAScript development</RouterLink></div>
+    </div>
+    <hr>
+    <p><RouterLink to="/docs/packages">Package documentation</RouterLink> — Registry, publication, and package consumption.</p>
+  </template>
 
   <template v-else-if="manualFormat">
     <div class="docs-breadcrumb">
