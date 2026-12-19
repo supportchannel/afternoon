@@ -14,9 +14,23 @@ function appOrigin(env) {
   }
 }
 
+function publicPackageRead(request) {
+  if (request.method !== "GET") return false;
+  const pathname = new URL(request.url).pathname;
+  return /^\\/v1\\/packages(?:\\/|$)/.test(pathname);
+}
+
 function corsHeaders(request, env) {
   const headers = {};
   const origin = request.headers.get("Origin");
+
+  // Public package metadata is intentionally readable by browser applications
+  // on other origins. These endpoints never use account credentials.
+  if (publicPackageRead(request)) {
+    headers["Access-Control-Allow-Origin"] = "*";
+    return headers;
+  }
+
   if (origin && origin === appOrigin(env)) {
     headers["Access-Control-Allow-Origin"] = origin;
     headers["Access-Control-Allow-Credentials"] = "true";
@@ -1482,6 +1496,20 @@ export default {
 
     if (request.method === "OPTIONS") {
       const origin = request.headers.get("Origin");
+      const requestedMethod = (request.headers.get("Access-Control-Request-Method") || "").toUpperCase();
+
+      if (/^\\/v1\\/packages(?:\\/|$)/.test(url.pathname) && requestedMethod === "GET") {
+        return new Response(null, {
+          status: 204,
+          headers: {
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "GET, OPTIONS",
+            "Access-Control-Allow-Headers": "Accept",
+            "Access-Control-Max-Age": "86400"
+          }
+        });
+      }
+
       if (origin !== appOrigin(env)) {
         return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
       }
