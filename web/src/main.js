@@ -21,7 +21,7 @@ const router = createRouter({
     { path: "/packages", component: PackagesView },
     { path: "/packages/:owner/:name", component: PackageView },
     { path: "/publish", component: PublishView },
-    { path: "/docs/:section?", component: DocsView },
+    { path: "/docs/:section?/:page?", component: DocsView },
     { path: "/account", component: AccountView }
   ]
 });
