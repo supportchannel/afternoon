@@ -1,3 +1,13 @@
+CREATE TABLE IF NOT EXISTS publisher_installation_states (
+  state_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_publisher_installation_states_expiry
+  ON publisher_installation_states(expires_at);
+
 CREATE TABLE IF NOT EXISTS publisher_installations (
   installation_id INTEGER PRIMARY KEY,
   user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
