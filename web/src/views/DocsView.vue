@@ -82,9 +82,12 @@ console.log(greet("Afternoon"));</code></pre>
       <ol>
         <li>Install Afternoon Publisher from the Publish page. The installation is associated with the currently signed-in Afternoon account.</li>
         <li>Select a repository that is available to that installation. Afternoon verifies the installation's access and reads the repository's default branch commit.</li>
-        <li>Register a package using a lowercase package name, an HTTPS JavaScript entry URL, a semantic version, and a license identifier.</li>
-        <li>Publish later versions from the same Afternoon namespace. The package's linked repository must remain connected.</li>
+        <li>Choose <strong>New package</strong> to register a package and publish its initial version.</li>
+        <li>For an existing package, choose <strong>Publish new version</strong>, select that package, and publish a new version entry.</li>
       </ol>
+      <h3>Package registration and version updates</h3>
+      <p>These are separate operations. Registering a package creates its package record and first version through <code>POST /v1/packages</code>. Publishing a later version inserts another version record through <code>POST /v1/packages/:owner/:name/versions</code>; it does not replace the package or overwrite an earlier version.</p>
+      <p>A GitHub push or release webhook updates repository activity metadata only. It does not automatically publish a new Afternoon package version. A version must be explicitly published from the Publish page.</p>
       <p>The package namespace is derived from the GitHub username connected to the Afternoon account. For example, a package named <code>library</code> becomes <code>publisher/library</code>.</p>
       <p>Afternoon stores the metadata and external entry URL. It does not upload, host, or modify the package's JavaScript file or GitHub repository. The Publisher App has read-only repository permissions.</p>
       <p>Subresource Integrity is optional. When supplied, use a valid SHA-256, SHA-384, or SHA-512 SRI value.</p>
