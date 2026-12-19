@@ -17,7 +17,7 @@ function appOrigin(env) {
 function publicPackageRead(request) {
   if (request.method !== "GET") return false;
   const pathname = new URL(request.url).pathname;
-  return /^\\/v1\\/packages(?:\\/|$)/.test(pathname);
+  return /^\/v1\/packages(?:\/|$)/.test(pathname);
 }
 
 function corsHeaders(request, env) {
@@ -1498,7 +1498,7 @@ export default {
       const origin = request.headers.get("Origin");
       const requestedMethod = (request.headers.get("Access-Control-Request-Method") || "").toUpperCase();
 
-      if (/^\\/v1\\/packages(?:\\/|$)/.test(url.pathname) && requestedMethod === "GET") {
+      if (/^\/v1\/packages(?:\/|$)/.test(url.pathname) && requestedMethod === "GET") {
         return new Response(null, {
           status: 204,
           headers: {
