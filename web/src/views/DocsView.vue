@@ -17,36 +17,29 @@ const active = computed(() => route.params.section || "overview");
       <p>Load the browser runtime once. <code>afternoon.load()</code> is the experimental blocking loader: it resolves the package, downloads its entry, verifies supported integrity metadata, executes a classic browser script, and returns only after script execution finishes.</p>
       <pre><code>&lt;script src="https://afternoon.devs.surf/afternoon.js"&gt;&lt;/script&gt;
 &lt;script&gt;
-  afternoon.load("critical-dummy/testpackage1@1.0.1");
-  greet("Afternoon");
+  afternoon.load("username/package@version");
+  username.package.function();
 &lt;/script&gt;</code></pre>
       <h3>Blocking and module loading</h3>
       <table class="table table-striped table-bordered">
         <tbody>
-          <tr><th><code>afternoon.load(id, options?)</code></th><td>Blocking classic-script load. Uses synchronous XHR in the document context and returns after the script has executed. The package must explicitly register its public APIs on <code>globalThis</code>.</td></tr>
+          <tr><th><code>afternoon.load(id, options?)</code></th><td>Blocking classic-script load. Uses synchronous XHR in the document context and returns after the package has executed, so its publisher/package namespace can be used by the next statement.</td></tr>
           <tr><th><code>afternoon.loadModule(id, options?)</code></th><td>Asynchronous ES module loader retained for existing packages. Returns a Promise for the module namespace.</td></tr>
           <tr><th><code>afternoon.resolve(id, options?)</code></th><td>Return package metadata, the selected version, and its HTTPS entry URL without importing it.</td></tr>
           <tr><th><code>afternoon.configure({ registry })</code></th><td>Change the Registry API base URL.</td></tr>
-          <tr><th><code>afternoon.clearCache()</code></th><td>Clear metadata, module, and classic-script caches.</td></tr>
+          <tr><th><code>afternoon.clearCache()</code></th><td>Clear Afternoon's persistent package cache for the current Registry.</td></tr>
         </tbody>
       </table>
       <h3>Classic package requirements</h3>
-      <p>The entry URL used by <code>load()</code> must point to a browser-compatible classic JavaScript build, not an ES module. The package provides its exposed API in the namespace assigned by the package loader.</p>
-      <pre><code>(function (global) {
-  function greet(name) {
-    return "Hello, " + name + "!";
-  }
-
-  global.greet = greet;
-})(globalThis);</code></pre>
+      <p>The entry URL used by <code>load()</code> must point to a browser-compatible classic JavaScript build, not an ES module. The package namespace follows the Registry identifier: <code>username/package</code> becomes <code>username.package</code>.</p>
       <ul>
         <li>The package entry must be hosted over HTTPS and permit cross-origin XHR. Afternoon retrieves the file during publication; redirects are not accepted.</li>
         <li>Each published version receives an Afternoon-generated SHA-256 integrity value and RSA digital signature. Package authors do not provide signatures or hashes.</li>
         <li>The loader downloads the entry again on each load. It uses a locally cached copy only when the Registry or entry download is unavailable, after verifying the cached file's integrity and Afternoon signature.</li>
         <li>Blocking <code>load()</code> uses synchronous XHR. It freezes the page's main thread during registry and artifact requests. Browsers deprecate this API, and document-context synchronous XHR cannot use request timeout or abort controls.</li>
-        <li>Blocking integrity verification currently supports SHA-256. Use <code>loadModule()</code> for SHA-384 or SHA-512 integrity and normal ES module imports.</li>
+        <li>Afternoon-generated package signatures currently use SHA-256 integrity.</li>
         <li>Strict CSP and Trusted Types policies may prevent execution of downloaded source. The loader copies the nonce from its own script element when one is present, but the page's policy must still permit the operation.</li>
-        <li>Global names can collide. Package authors should coordinate exported global names or expose a package-specific namespace.</li>
+        <li>Publisher and package names are used as global namespace segments. Avoid publishing names that conflict with existing page globals.</li>
         <li>Loading a package executes its code in the page's JavaScript context. Only load packages and versions you trust.</li>
       </ul>
       <h3>Asynchronous ES module example</h3>
