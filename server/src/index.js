@@ -154,6 +154,7 @@ async function checkPublisherDatabase(db) {
     await db.prepare("SELECT state_hash FROM publisher_installation_states LIMIT 0").all();
     await db.prepare("SELECT repository_id FROM publisher_repositories LIMIT 0").all();
     await db.prepare("SELECT delivery_id FROM publisher_webhook_deliveries LIMIT 0").all();
+    await db.prepare("SELECT signature, signature_key_id FROM versions LIMIT 0").all();
     return "ready";
   } catch {
     return "schema-missing";
@@ -969,6 +970,149 @@ function publisherLicense(value) {
     /^[A-Za-z0-9.+() -]+$/.test(value.trim());
 }
 
+async function publisherSignPackageVersion(env, details) {
+  const binding = env.AFTERNOON_PACKAGE_SIGNING_KEY;
+  let pem = null;
+  try {
+    pem = binding && typeof binding.get === "function"
+      ? await binding.get()
+      : (typeof binding === "string" ? binding : null);
+  } catch {
+    pem = null;
+  }
+  if (typeof pem !== "string" || !pem.includes("BEGIN PRIVATE KEY")) {
+    return {
+      error: "Afternoon package signing is not configured. Add AFTERNOON_PACKAGE_SIGNING_KEY to the Worker Secret Store.",
+      status: 503
+    };
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  let response;
+  try {
+    response = await fetch(details.entryUrl, {
+      method: "GET",
+      redirect: "error",
+      cache: "no-store",
+      headers: { Accept: "text/javascript, application/javascript, */*;q=0.8" },
+      signal: controller.signal
+    });
+  } catch {
+    return {
+      error: "Afternoon could not fetch the package entry file. Make sure the HTTPS URL is publicly reachable and does not redirect.",
+      status: 422
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  if (!response.ok) {
+    return {
+      error: "The package entry server returned HTTP " + response.status + ".",
+      status: 422
+    };
+  }
+
+  const declaredLength = Number(response.headers.get("Content-Length") || 0);
+  if (declaredLength > 2 * 1024 * 1024) {
+    return { error: "Package entry files must be 2 MiB or smaller.", status: 413 };
+  }
+
+  let bytes;
+  try {
+    const reader = response.body && response.body.getReader
+      ? response.body.getReader()
+      : null;
+    if (reader) {
+      const chunks = [];
+      let total = 0;
+      while (true) {
+        const part = await reader.read();
+        if (part.done) break;
+        total += part.value.byteLength;
+        if (total > 2 * 1024 * 1024) {
+          await reader.cancel();
+          return { error: "Package entry files must be 2 MiB or smaller.", status: 413 };
+        }
+        chunks.push(part.value);
+      }
+      bytes = new Uint8Array(total);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+    } else {
+      bytes = new Uint8Array(await response.arrayBuffer());
+      if (bytes.byteLength > 2 * 1024 * 1024) {
+        return { error: "Package entry files must be 2 MiB or smaller.", status: 413 };
+      }
+    }
+  } catch {
+    return { error: "Afternoon could not read the package entry file.", status: 422 };
+  }
+
+  if (!bytes.byteLength) {
+    return { error: "The package entry file is empty.", status: 422 };
+  }
+  try {
+    const source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    if (source.includes("\u0000")) {
+      return { error: "The package entry must be UTF-8 JavaScript text.", status: 422 };
+    }
+  } catch {
+    return { error: "The package entry must be valid UTF-8 JavaScript text.", status: 422 };
+  }
+
+  const pemBody = pem
+    .replace(/-----BEGIN PRIVATE KEY-----/g, "")
+    .replace(/-----END PRIVATE KEY-----/g, "")
+    .replace(/\s+/g, "");
+  let privateKey;
+  try {
+    const binary = atob(pemBody);
+    const keyBytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+      keyBytes[index] = binary.charCodeAt(index);
+    }
+    privateKey = await crypto.subtle.importKey(
+      "pkcs8",
+      keyBytes,
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+  } catch {
+    return { error: "AFTERNOON_PACKAGE_SIGNING_KEY is not a valid PKCS#8 RSA private key.", status: 503 };
+  }
+
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  let digestBinary = "";
+  for (const byte of digest) digestBinary += String.fromCharCode(byte);
+  const integrity = "sha256-" + btoa(digestBinary);
+  const payload = JSON.stringify([
+    "afternoon-package-v1",
+    details.owner,
+    details.name,
+    details.version,
+    details.entryUrl,
+    integrity,
+    details.license || "",
+    details.sourceCommit || ""
+  ]);
+  const signatureBytes = new Uint8Array(await crypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5",
+    privateKey,
+    new TextEncoder().encode(payload)
+  ));
+  return {
+    integrity,
+    signature: "RS256." + base64Url(signatureBytes),
+    signature_key_id: "afternoon-rsa-2026-12"
+  };
+}
+
 function publisherIntegrity(value) {
   if (value === null || value === undefined || value === "") return null;
   if (typeof value !== "string" || value.length > 512) return undefined;
@@ -1170,14 +1314,12 @@ function publisherPublishFields(body) {
   const version = typeof body.version === "string" ? body.version.trim() : "";
   const entryUrl = publisherEntryUrl(body.entry_url);
   const license = typeof body.license === "string" ? body.license.trim() : "";
-  const integrity = publisherIntegrity(body.integrity);
   if (!publisherPackageName(name)) return { error: "Package name must use lowercase letters, numbers, dots, underscores, or hyphens." };
   if (description.length > 280) return { error: "Package description must be 280 characters or fewer." };
   if (!publisherSemver(version)) return { error: "Enter a valid semantic version such as 1.0.0." };
   if (!entryUrl) return { error: "Entry file must be a valid HTTPS URL." };
   if (!publisherLicense(license)) return { error: "Enter a valid license identifier such as MIT or Apache-2.0." };
-  if (integrity === undefined) return { error: "Integrity must be a valid SHA-256, SHA-384, or SHA-512 Subresource Integrity value." };
-  return { name, description, version, entryUrl, license, integrity };
+  return { name, description, version, entryUrl, license };
 }
 
 async function publisherCreatePackage(request, env) {
@@ -1210,6 +1352,16 @@ async function publisherCreatePackage(request, env) {
     return json({ error: "The connected GitHub account cannot be used as a package namespace." }, 409, request, env);
   }
 
+  const signed = await publisherSignPackageVersion(env, {
+    owner,
+    name: fields.name,
+    version: fields.version,
+    entryUrl: fields.entryUrl,
+    license: fields.license,
+    sourceCommit: verified.sourceCommit
+  });
+  if (signed.error) return json({ error: signed.error }, signed.status, request, env);
+
   const now = new Date().toISOString();
   const packageId = "pkg_" + randomToken(12);
   const versionId = "ver_" + randomToken(12);
@@ -1225,11 +1377,11 @@ async function publisherCreatePackage(request, env) {
         verified.branch, now, auth.session.github_user_id
       ),
       env.pm.prepare(
-        "INSERT INTO versions (id, package_id, version, entry_url, integrity, license, source_commit) " +
-        "VALUES (?, ?, ?, ?, ?, ?, ?)"
+        "INSERT INTO versions (id, package_id, version, entry_url, integrity, license, source_commit, signature, signature_key_id) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
       ).bind(
-        versionId, packageId, fields.version, fields.entryUrl, fields.integrity,
-        fields.license, verified.sourceCommit
+        versionId, packageId, fields.version, fields.entryUrl, signed.integrity,
+        fields.license, verified.sourceCommit, signed.signature, signed.signature_key_id
       )
     ]);
   } catch {
@@ -1253,7 +1405,9 @@ async function publisherCreatePackage(request, env) {
       id: versionId,
       version: fields.version,
       entry_url: fields.entryUrl,
-      integrity: fields.integrity,
+      integrity: signed.integrity,
+      signature: signed.signature,
+      signature_key_id: signed.signature_key_id,
       license: fields.license,
       source_commit: verified.sourceCommit
     }
@@ -1284,11 +1438,9 @@ async function publisherPublishVersion(request, env, owner, name) {
   const version = typeof parsed.value.version === "string" ? parsed.value.version.trim() : "";
   const entryUrl = publisherEntryUrl(parsed.value.entry_url);
   const license = typeof parsed.value.license === "string" ? parsed.value.license.trim() : "";
-  const integrity = publisherIntegrity(parsed.value.integrity);
   if (!publisherSemver(version)) return json({ error: "Enter a valid semantic version such as 1.0.0." }, 400, request, env);
   if (!entryUrl) return json({ error: "Entry file must be a valid HTTPS URL." }, 400, request, env);
   if (!publisherLicense(license)) return json({ error: "Enter a valid license identifier such as MIT or Apache-2.0." }, 400, request, env);
-  if (integrity === undefined) return json({ error: "Integrity must be a valid SHA-256, SHA-384, or SHA-512 Subresource Integrity value." }, 400, request, env);
 
   const pkg = await env.pm.prepare(
     "SELECT id, owner, name, repository_url FROM packages " +
@@ -1307,15 +1459,26 @@ async function publisherPublishVersion(request, env, owner, name) {
   const verified = await publisherVerifyRepository(env, linked);
   if (verified.error) return json({ error: verified.error }, verified.status, request, env);
 
+  const signed = await publisherSignPackageVersion(env, {
+    owner: pkg.owner,
+    name: pkg.name,
+    version,
+    entryUrl,
+    license,
+    sourceCommit: verified.sourceCommit
+  });
+  if (signed.error) return json({ error: signed.error }, signed.status, request, env);
+
   const now = new Date().toISOString();
   const versionId = "ver_" + randomToken(12);
   try {
     await env.pm.batch([
       env.pm.prepare(
-        "INSERT INTO versions (id, package_id, version, entry_url, integrity, license, source_commit) " +
-        "VALUES (?, ?, ?, ?, ?, ?, ?)"
+        "INSERT INTO versions (id, package_id, version, entry_url, integrity, license, source_commit, signature, signature_key_id) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
       ).bind(
-        versionId, pkg.id, version, entryUrl, integrity, license, verified.sourceCommit
+        versionId, pkg.id, version, entryUrl, signed.integrity, license,
+        verified.sourceCommit, signed.signature, signed.signature_key_id
       ),
       env.pm.prepare(
         "UPDATE packages SET repository_ref = ?, verified_at = ?, verified_github_user_id = ?, " +
@@ -1333,7 +1496,9 @@ async function publisherPublishVersion(request, env, owner, name) {
       id: versionId,
       version,
       entry_url: entryUrl,
-      integrity,
+      integrity: signed.integrity,
+      signature: signed.signature,
+      signature_key_id: signed.signature_key_id,
       license,
       source_commit: verified.sourceCommit
     }
@@ -1677,7 +1842,7 @@ export default {
       if (!pkg) return notFound(request, env);
 
       const versions = await env.pm.prepare(
-        "SELECT version, entry_url, integrity, license, published_at FROM versions " +
+        "SELECT version, entry_url, integrity, license, source_commit, signature, signature_key_id, published_at FROM versions " +
         "WHERE package_id = ? ORDER BY published_at DESC"
       ).bind(pkg.id).all();
 
