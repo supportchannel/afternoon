@@ -574,11 +574,11 @@ const packageManuals = {
       {id:"overview",title:"Classic Script packages",summary:"Package-level guidance for the Classic Script format.",status:"stable",blocks:[
         p("Classic Script packages are distributed as ordinary browser scripts. They do not use top-level import or export declarations. Their public API is exposed through a deliberate global namespace or another browser-compatible integration."),
         p("This section covers how a Classic Script package is structured, identified, published, and consumed. Detailed script authoring rules, coding patterns, and implementation tips are documented separately under Develop."),
-        code("Minimal entry", '(function (global) {\\n  "use strict";\\n  global.myPackage = Object.freeze({ version: "1.0.0" });\\n})(globalThis);'),
+        code("Minimal entry", '(function (global) {\n  "use strict";\n  global.myPackage = Object.freeze({ version: "1.0.0" });\n})(globalThis);'),
         note("The current afternoon.load() method uses synchronous XHR and is experimental. Classic entries execute in the containing page context; they are not sandboxed.", "warning")
       ]},
       {id:"package-structure",title:"Package structure",summary:"Organize a Classic Script package repository.",status:"stable",blocks:[
-        code("Example repository",'my-package/\\n├── src/\\n│   ├── index.js\\n│   └── (some file you need)\\n├── dist/\\n│   └── (package name).js\\n├── package.json\\n└── README.md'),
+        code("Example repository",'my-package/\n├── src/\n│   ├── index.js\n│   └── (some file you need)\n├── dist/\n│   └── (package name).js\n├── package.json\n└── README.md'),
         p("Afternoon does not require this repository layout. The published version references one final browser-ready entry URL. Source files and build output are managed by the package author."),
         note("The current Registry stores one entry_url per version. It does not automatically bundle source files or select an entry from package.json fields.", "warning")
       ]},
@@ -587,7 +587,7 @@ const packageManuals = {
         p("The Registry records the entry URL and verification metadata. It does not build the package or infer the output file from package.json.")
       ]},
       {id:"consumption",title:"Package consumption",summary:"Understand how consumers load a Classic Script package.",status:"stable",blocks:[
-        code("Consumer",'const result = afternoon.load("publisher/package@1.0.0");\\nconsole.log(window.myPackage);'),
+        code("Consumer",'const result = afternoon.load("publisher/package@1.0.0");\nconsole.log(window.myPackage);'),
         p("Consumers load the selected entry through afternoon.load() and access the public API exposed by the script. The namespace name and API shape are defined by the package author."),
         note("afternoon.load() is currently experimental because it uses synchronous XHR.", "warning")
       ]}
@@ -609,11 +609,11 @@ const packageManuals = {
       {id:"overview",title:"ECMAScript Module packages",summary:"Package-level guidance for the ECMAScript Module format.",status:"stable",blocks:[
         p("ECMAScript Module packages use native import and export declarations. afternoon.loadModule() returns the imported module namespace, which exposes the entry's exported bindings."),
         p("This section covers package structure, entry publication, and package consumption. Detailed module authoring rules, export design, imports, and implementation tips are documented separately under Develop."),
-        code("Minimal entry", 'export function greet(name = "world") { return "Hello, " + name + "!"; }\\nexport default greet;'),
+        code("Minimal entry", 'export function greet(name = "world") { return "Hello, " + name + "!"; }\nexport default greet;'),
         note("The current Registry stores one entry_url per version. loadModule() imports that URL; it does not inspect package.json to choose a separate module entry.", "warning")
       ]},
       {id:"package-structure",title:"Package structure",summary:"Organize an ECMAScript Module package repository.",status:"stable",blocks:[
-        code("Example repository",'my-package/\\n├── src/\\n│   ├── index.js\\n│   └── (some file you need)\\n├── dist/\\n│   └── (package name).js\\n├── package.json\\n└── README.md'),
+        code("Example repository",'my-package/\n├── src/\n│   ├── index.js\n│   └── (some file you need)\n├── dist/\n│   └── (package name).js\n├── package.json\n└── README.md'),
         p("Afternoon does not require this repository layout. The published version references one explicit module entry URL. Source organization and build output are managed by the package author."),
         note("The Publisher does not automatically select an entry using package.json fields such as main, module, or exports.", "warning")
       ]},
@@ -622,7 +622,7 @@ const packageManuals = {
         p("The Registry records one entry URL per version. It does not build the package or infer the module entry from package.json.")
       ]},
       {id:"consumption",title:"Package consumption",summary:"Understand how consumers import an ESM package.",status:"stable",blocks:[
-        code("Consumer",'const module = await afternoon.loadModule("publisher/package@1.0.0");\\nmodule.default;\\nmodule.someExport;'),
+        code("Consumer",'const module = await afternoon.loadModule("publisher/package@1.0.0");\nmodule.default;\nmodule.someExport;'),
         p("Consumers receive the module namespace object. Its properties correspond to the named and default exports provided by the published entry.")
       ]}
     ],
