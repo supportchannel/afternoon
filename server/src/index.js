@@ -1258,7 +1258,12 @@ async function publisherPublishVersion(request, env, owner, name) {
   if (String(owner).toLowerCase() !== String(auth.session.github_login || "").toLowerCase()) {
     return json({ error: "You can only publish versions in your own namespace." }, 403, request, env);
   }
-  const packageName = decodeURIComponent(name);
+  let packageName;
+  try {
+    packageName = decodeURIComponent(name);
+  } catch {
+    return json({ error: "Invalid package identifier." }, 400, request, env);
+  }
   const parsed = await publisherReadJson(request);
   if (parsed.error) return json({ error: parsed.error }, 400, request, env);
 
