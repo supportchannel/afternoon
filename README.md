@@ -2,7 +2,7 @@
 
 A general-purpose JavaScript package registry and publishing service, similar in purpose to npm, but with its own Registry, GitHub-based publishing workflow, and browser-native loader. Afternoon does not require Node.js at runtime.
 
-Afternoon is not limited to console scripts, logging utilities, or any one package category. It is intended for reusable JavaScript libraries, frameworks, UI components, SDKs, adapters, application modules, developer tools, utilities, and other JavaScript software.
+Afternoon does not impose a purpose-based package taxonomy. Publishers define what their JavaScript packages do; the Registry manages package identity, versions, publisher metadata, entry references, integrity, and signatures.
 
 Afternoon is organized as a monorepo with independent deployment roots.
 
