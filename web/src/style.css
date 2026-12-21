@@ -6,8 +6,13 @@
 
 body {
   padding-top: 60px;
-  padding-bottom: 30px;
   color: var(--afternoon-wordmark);
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 60px);
 }
 
 html {
@@ -36,6 +41,7 @@ html {
 
 .afternoon-app {
   max-width: 940px;
+  flex: 1 0 auto;
 }
 
 .navbar .afternoon-brand {
@@ -143,19 +149,31 @@ a:focus {
 
 /* Footer */
 .footer {
-  margin-top: 38px;
-  padding: 22px 0 12px;
+  flex: 0 0 auto;
+  width: 100%;
+  margin-top: 0;
+  padding: 28px 0 16px;
   color: #777;
-  border-top: 1px solid #e8e2dd;
+  border-top: 1px solid #e8d9ce;
+  background-color: var(--afternoon-secondary);
   font-size: 12px;
+}
+
+.footer-container {
+  max-width: 940px;
 }
 
 .footer-main {
   display: flex;
   align-items: flex-start;
-  flex-direction: column;
   justify-content: flex-start;
-  gap: 10px;
+}
+
+.footer-brand-group {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 11px;
 }
 
 .footer-brand {
@@ -207,9 +225,9 @@ a:focus {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-top: 20px;
+  margin-top: 24px;
   padding-top: 12px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid #e8d9ce;
 }
 
 .footer-copyright {
@@ -299,23 +317,14 @@ a:focus {
   }
 
   .footer {
-    margin-top: 30px;
-    padding-top: 18px;
+    padding-top: 22px;
   }
 
-  .footer-main,
   .footer-bottom {
     align-items: flex-start;
     flex-direction: column;
-  }
-
-  .footer-accounts {
-    gap: 14px;
-  }
-
-  .footer-bottom {
     gap: 9px;
-    margin-top: 16px;
+    margin-top: 18px;
   }
 }
 
