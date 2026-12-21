@@ -175,23 +175,15 @@ a:focus {
 
 .footer-accounts {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-}
-
-.footer-section-label {
-  padding-right: 14px;
-  color: #999;
-  border-right: 1px solid #e5e0dc;
-  font-size: 11px;
+  gap: 14px;
 }
 
 .footer-social-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  color: #666;
+  justify-content: center;
+  color: #777;
   text-decoration: none;
 }
 
@@ -204,8 +196,8 @@ a:focus {
 .footer-social-icon {
   display: block;
   flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   fill: currentColor;
 }
 
@@ -321,11 +313,7 @@ a:focus {
   }
 
   .footer-accounts {
-    gap: 12px;
-  }
-
-  .footer-section-label {
-    padding-right: 10px;
+    gap: 14px;
   }
 
   .footer-bottom {
