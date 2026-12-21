@@ -132,47 +132,67 @@ const secondaryItems = computed(() => {
 
   <footer class="footer" aria-label="Afternoon footer">
     <div class="container footer-container">
-      <div class="footer-main">
-        <div class="footer-brand-group">
-          <RouterLink class="footer-brand" to="/" aria-label="Afternoon home">
-            <img
-              class="footer-wordmark"
-              src="https://raw.githubusercontent.com/supportchannel/afternoon/main/resource/wordmark.png"
-              alt="Afternoon"
-              width="105"
-            >
-          </RouterLink>
+      <div class="row-fluid footer-grid">
+        <div class="span4 footer-brand-column">
+          <div class="footer-brand-group">
+            <RouterLink class="footer-brand" to="/" aria-label="Afternoon home">
+              <img
+                class="footer-wordmark"
+                src="https://raw.githubusercontent.com/supportchannel/afternoon/main/resource/wordmark.png"
+                alt="Afternoon"
+                width="105"
+              >
+            </RouterLink>
 
-          <nav class="footer-accounts" aria-label="Social accounts">
-            <a
-              class="footer-social-link"
-              href="https://x.com/afternoonjs"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Afternoon on X"
-            >
-              <svg class="footer-social-icon footer-twitter-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M23.953 4.57a10.07 10.07 0 0 1-2.825.775 4.932 4.932 0 0 0 2.163-2.723 9.99 9.99 0 0 1-3.127 1.195 4.92 4.92 0 0 0-8.384 4.482A13.98 13.98 0 0 1 1.64 2.162a4.822 4.822 0 0 0-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 0 1-2.228-.616v.06a4.924 4.924 0 0 0 3.946 4.827 4.996 4.996 0 0 1-2.224.084 4.936 4.936 0 0 0 4.604 3.42A9.89 9.89 0 0 1 0 18.54a13.94 13.94 0 0 0 7.548 2.212c9.057 0 14.01-7.503 14.01-14.01 0-.213-.005-.425-.014-.636a10.012 10.012 0 0 0 2.46-2.548l-.047-.02z"/>
-              </svg>
-            </a>
-            <a
-              class="footer-social-link"
-              href="https://www.youtube.com/@afternoonjs"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Latest Afternoon videos on YouTube"
-            >
-              <svg class="footer-social-icon footer-youtube-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M23.5 6.2a3.02 3.02 0 0 0-2.12-2.14C19.51 3.55 12 3.55 12 3.55s-7.51 0-9.38.51A3.02 3.02 0 0 0 .5 6.2 31.7 31.7 0 0 0 0 12a31.7 31.7 0 0 0 .5 5.8 3.02 3.02 0 0 0 2.12 2.14c1.87.51 9.38.51 9.38.51s7.51 0 9.38-.51a3.02 3.02 0 0 0 2.12-2.14A31.7 31.7 0 0 0 24 12a31.7 31.7 0 0 0-.5-5.8ZM9.55 15.56V8.44L15.82 12l-6.27 3.56Z"/>
-              </svg>
-            </a>
-          </nav>
+            <nav class="footer-accounts" aria-label="Social accounts">
+              <a
+                class="footer-social-link"
+                href="https://x.com/afternoonjs"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Afternoon on X"
+              >
+                <svg class="footer-social-icon footer-twitter-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M23.953 4.57a10.07 10.07 0 0 1-2.825.775 4.932 4.932 0 0 0 2.163-2.723 9.99 9.99 0 0 1-3.127 1.195 4.92 4.92 0 0 0-8.384 4.482A13.98 13.98 0 0 1 1.64 2.162a4.822 4.822 0 0 0-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 0 1-2.228-.616v.06a4.924 4.924 0 0 0 3.946 4.827 4.996 4.996 0 0 1-2.224.084 4.936 4.936 0 0 0 4.604 3.42A9.89 9.89 0 0 1 0 18.54a13.94 13.94 0 0 0 7.548 2.212c9.057 0 14.01-7.503 14.01-14.01 0-.213-.005-.425-.014-.636a10.012 10.012 0 0 0 2.46-2.548l-.047-.02z"/>
+                </svg>
+              </a>
+              <a
+                class="footer-social-link"
+                href="https://www.youtube.com/@afternoonjs"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Latest Afternoon videos on YouTube"
+              >
+                <svg class="footer-social-icon footer-youtube-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M23.5 6.2a3.02 3.02 0 0 0-2.12-2.14C19.51 3.55 12 3.55 12 3.55s-7.51 0-9.38.51A3.02 3.02 0 0 0 .5 6.2 31.7 31.7 0 0 0 0 12a31.7 31.7 0 0 0 .5 5.8 3.02 3.02 0 0 0 2.12 2.14c1.87.51 9.38.51 9.38.51s7.51 0 9.38-.51a3.02 3.02 0 0 0 2.12-2.14A31.7 31.7 0 0 0 24 12a31.7 31.7 0 0 0-.5-5.8ZM9.55 15.56V8.44L15.82 12l-6.27 3.56Z"/>
+                </svg>
+              </a>
+            </nav>
+          </div>
+        </div>
+
+        <div class="span4 footer-link-column">
+          <h4 class="footer-nav-heading">Explore</h4>
+          <ul class="unstyled footer-nav-list">
+            <li><RouterLink to="/">Home</RouterLink></li>
+            <li><RouterLink to="/packages">Packages</RouterLink></li>
+            <li><RouterLink to="/publish">Publish</RouterLink></li>
+          </ul>
+        </div>
+
+        <div class="span4 footer-link-column">
+          <h4 class="footer-nav-heading">Resources</h4>
+          <ul class="unstyled footer-nav-list">
+            <li><RouterLink to="/docs">Documentation</RouterLink></li>
+            <li><RouterLink to="/account">Account</RouterLink></li>
+            <li><a href="https://github.com/supportchannel/afternoon" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+          </ul>
         </div>
       </div>
 
       <div class="footer-bottom">
         <span class="footer-copyright">© {{ new Date().getFullYear() }} Afternoon</span>
-        <nav class="footer-meta-links" aria-label="Project information">
+        <nav class="footer-meta-links" aria-label="Legal and source links">
           <a href="https://github.com/supportchannel/afternoon" target="_blank" rel="noopener noreferrer">Source code</a>
           <a href="https://github.com/supportchannel/afternoon/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache License 2.0</a>
         </nav>
