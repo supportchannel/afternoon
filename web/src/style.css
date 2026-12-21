@@ -152,9 +152,10 @@ a:focus {
 
 .footer-main {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 10px;
 }
 
 .footer-brand {
@@ -306,10 +307,6 @@ a:focus {
   .footer-bottom {
     align-items: flex-start;
     flex-direction: column;
-  }
-
-  .footer-main {
-    gap: 16px;
   }
 
   .footer-accounts {
