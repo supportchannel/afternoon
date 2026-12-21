@@ -141,13 +141,101 @@ a:focus {
   margin-top: 12px;
 }
 
+/* Footer */
 .footer {
+  margin-top: 38px;
+  padding: 22px 0 12px;
   color: #777;
+  border-top: 1px solid #e8e2dd;
   font-size: 12px;
 }
 
-.footer p {
-  margin-bottom: 4px;
+.footer-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.footer-brand {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+.footer-brand:hover {
+  text-decoration: none;
+}
+
+.footer-wordmark {
+  display: block;
+  width: 105px;
+  height: auto;
+}
+
+.footer-accounts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.footer-section-label {
+  padding-right: 14px;
+  color: #999;
+  border-right: 1px solid #e5e0dc;
+  font-size: 11px;
+}
+
+.footer-social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #666;
+  text-decoration: none;
+}
+
+.footer-social-link:hover,
+.footer-social-link:focus {
+  color: var(--afternoon-primary);
+  text-decoration: none;
+}
+
+.footer-social-icon {
+  display: block;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid #eee;
+}
+
+.footer-copyright {
+  white-space: nowrap;
+}
+
+.footer-meta-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.footer-meta-links a {
+  color: #777;
+}
+
+.footer-meta-links a:hover,
+.footer-meta-links a:focus {
+  color: var(--afternoon-primary);
 }
 
 .package-tags .label {
@@ -215,6 +303,34 @@ a:focus {
 
   .secondary-nav .nav-tabs > li:last-child > a {
     border-bottom: 1px solid #ddd;
+  }
+
+  .footer {
+    margin-top: 30px;
+    padding-top: 18px;
+  }
+
+  .footer-main,
+  .footer-bottom {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .footer-main {
+    gap: 16px;
+  }
+
+  .footer-accounts {
+    gap: 12px;
+  }
+
+  .footer-section-label {
+    padding-right: 10px;
+  }
+
+  .footer-bottom {
+    gap: 9px;
+    margin-top: 16px;
   }
 }
 
@@ -424,4 +540,3 @@ a:focus {
     max-width: 47%;
   }
 }
-
